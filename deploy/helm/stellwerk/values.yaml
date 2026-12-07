@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/johnnycube/stellwerk
-  tag: ""            # default: the chart's appVersion
+  tag: "@sha256:aac0f80ddf4e9413de82690464405550684a14934a417237dc9756c5c7316d79"            # default: the chart's appVersion
   pullPolicy: IfNotPresent
 
 # The stellwerk configuration without secrets, as YAML. It goes into a
