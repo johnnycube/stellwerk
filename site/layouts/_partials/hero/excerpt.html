@@ -1,0 +1,12 @@
+{{- /* Lines of assets/hero/stellwerk.yaml, word for word: one route, destination or heartbeat with its section's key. */ -}}
+{{- $config := .config -}}
+{{- $out := slice -}}
+{{- range .show -}}
+  {{- $kind := index (split . " ") 0 }}{{ $name := index (split . " ") 1 -}}
+  {{- $re := printf `(?m)^  - name: %s\n(    .*\n)+` $name -}}
+  {{- if eq $kind "destination" }}{{ $re = printf `(?m)^  %s:\n(    .*\n)+` $name }}{{ end -}}
+  {{- $hit := findRE $re $config 1 -}}
+  {{- if not $hit }}{{ errorf "assets/hero/stellwerk.yaml has no %s" . }}{{ end -}}
+  {{- $out = $out | append (printf "%ss:\n%s" $kind (index $hit 0)) -}}
+{{- end -}}
+{{- return strings.TrimSpace (delimit $out "\n") -}}

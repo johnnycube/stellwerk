@@ -1,0 +1,55 @@
+/*
+ * The site's palette and corners, light and dark. The shared stylesheets use these names and nothing else, so a change
+ * of colour happens here. shared/check.sh compares the accent with the --primary-* values and measures the contrast of
+ * every text. The --panel-* colours are those of the track diagram: enamel, track, and lamps. Yellow is only ever a
+ * set route, red only something that failed or stands at stop.
+ */
+:root {
+  --poc-page: #f6f8f5; /* behind everything */
+  --poc-inset: #e8ece6; /* set-in blocks, hover */
+  --poc-raised: #fbfcfa; /* buttons on code */
+  --poc-line: #c3ccc2; /* hairlines */
+  --poc-ink: #1b201d; /* text */
+  --poc-muted: #515b54; /* captions and labels */
+  --poc-accent: #1c6048; /* links and the main button */
+  --primary-hue: 159deg;
+  --primary-saturation: 55%;
+  --primary-lightness: 27%;
+  --poc-accent-strong: #134534; /* the main button under the pointer */
+  --poc-on-accent: #ffffff; /* text on the accent */
+  --poc-focus: #1c6048; /* the focus outline */
+  --poc-radius: 0.1875rem;
+
+  --panel-face: #cbd3cb;
+  --panel-joint: #b3bdb3;
+  --panel-edge: #98a398;
+  --panel-text: #1b201d;
+  --panel-track: #39423c;
+  --panel-slot: #566159;
+  --panel-route: #ffc61a;
+  --panel-stop: #f0402d;
+}
+.dark {
+  --poc-page: #151a17;
+  --poc-inset: #1d2420;
+  --poc-raised: #29322d;
+  --poc-line: #39443d;
+  --poc-ink: #e3e8e3;
+  --poc-muted: #a3aea6;
+  --poc-accent: #93c9ac;
+  --primary-hue: 148deg;
+  --primary-saturation: 33%;
+  --primary-lightness: 74%;
+  --poc-accent-strong: #b5dcc6;
+  --poc-on-accent: #10231a;
+  --poc-focus: #93c9ac;
+
+  --panel-face: #252d28;
+  --panel-joint: #323c36;
+  --panel-edge: #435048;
+  --panel-text: #d7ded8;
+  --panel-track: #0c100e;
+  --panel-slot: #39443d;
+  --panel-route: #ffc61a;
+  --panel-stop: #f2513f;
+}

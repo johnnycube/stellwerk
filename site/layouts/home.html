@@ -1,0 +1,78 @@
+{{- /*
+  The home page. Its words are the front matter of content/_index.md; this file only lays them out. The track diagram is
+  drawn by hero/panel.html. What an event does comes from assets/hero/outcomes.json, which a Go test of the program
+  writes and compares (internal/bootstrap/site_test.go). The choice is a group of radio buttons and :has() in site.css,
+  so it works without JavaScript.
+*/ -}}
+{{ define "main" }}
+  {{- $read := newScratch }}
+  {{- range $name, $file := dict "events" "hero/events.json" "outcomes" "hero/outcomes.json" "panel" "hero/panel.json" }}
+    {{- with resources.Get $file }}{{ $read.Set $name (. | transform.Unmarshal) }}{{ else }}{{ errorf "assets/%s is missing" $file }}{{ end }}
+  {{- end }}
+  {{- $config := (resources.Get "hero/stellwerk.yaml").Content }}
+  {{- $panel := $read.Get "panel" }}{{ $outcomes := $read.Get "outcomes" }}
+  {{- $destinations := (resources.Get "hero/stellwerk.yaml" | transform.Unmarshal).destinations }}
+  <div class="hx:mx-auto hx:flex hextra-max-page-width">
+    {{- /* The menu of small screens. */}}
+    {{ partial "sidebar.html" (dict "context" . "disableSidebar" true) }}
+    <main id="content" class="sw-home hx:w-full hx:min-w-0 hx:px-6">
+      <header class="sw-intro">
+        <h1>{{ .Params.statement }}</h1>
+        <p>{{ .Params.lede | $.Page.RenderString }}</p>
+      </header>
+
+      <section class="sw-hero" aria-labelledby="sw-hero-title">
+        <fieldset class="sw-events">
+          <legend id="sw-hero-title">{{ .Params.hero.choose }}</legend>
+          {{- range $i, $e := $read.Get "events" }}
+          <label>
+            <input type="radio" name="sw-event" id="ev-{{ $e.id }}" value="{{ $e.id }}"{{ if eq $i 0 }} checked{{ end }} />
+            <span><strong>{{ $e.label }}</strong> <small>{{ $e.from }}</small></span>
+          </label>
+          {{- end }}
+        </fieldset>
+        <div class="sw-board">
+          {{ partial "hero/panel.html" (dict "panel" $panel "layout" "wide") }}
+          {{ partial "hero/panel.html" (dict "panel" $panel "layout" "tall") }}
+        </div>
+        <div class="sw-results" aria-live="polite">
+        {{- range $e := $read.Get "events" }}
+          {{- $o := index $outcomes $e.id }}
+          {{- $last := index $o.deliveries (sub (len $o.deliveries) 1) }}
+          {{- $d := index $destinations $last.destination }}
+          <div class="sw-result" data-event="{{ $e.id }}">
+            <div class="sw-rule">
+              <h2>{{ if $e.heartbeat }}The heartbeat{{ else }}The rule{{ end }}</h2>
+              {{ transform.Highlight (partial "hero/excerpt.html" (dict "config" $config "show" $e.show)) "yaml" }}
+              <p>{{ $e.note | markdownify }}</p>
+            </div>
+            <div class="sw-message">
+              <h2>{{ if $o.digest }}Arrives after 12 hours in{{ else }}Arrives in{{ end }} <code>{{ $last.destination }}</code></h2>
+              <div class="sw-paper">
+                {{ with $o.digest }}{{ replaceRE `([^\n-])\n([^\n-])` "$1  \n$2" . | $.Page.RenderString (dict "display" "block") }}{{ else }}{{ $last.html | safeHTML }}{{ end }}
+              </div>
+              <dl>
+                <div><dt>Sent to</dt><dd>{{ $d.target }}, <code>{{ $last.address }}</code></dd></div>
+                <div><dt>Priority</dt><dd>{{ $last.priority }}{{ if $last.loud }}, loud{{ end }}</dd></div>
+                {{- with $o.http }}<div><dt>The sender gets</dt><dd>HTTP {{ . }}</dd></div>{{ end }}
+                {{- range $o.deliveries }}{{ if eq .status "failed" }}<div><dt>Before that</dt><dd>{{ .sends }} attempts on <code>{{ .destination }}</code> failed</dd></div>{{ end }}{{ end }}
+              </dl>
+            </div>
+          </div>
+        {{- end }}
+        </div>
+        <details class="sw-config">
+          <summary>{{ .Params.hero.config }}</summary>
+          {{ transform.Highlight $config "yaml" }}
+        </details>
+      </section>
+
+      {{- range .Params.sections }}
+      <section class="sw-section">
+        <h2 id="{{ .title | anchorize }}">{{ .title }}</h2>
+        <div class="content">{{ .text | $.Page.RenderString (dict "display" "block") }}</div>
+      </section>
+      {{- end }}
+    </main>
+  </div>
+{{ end }}

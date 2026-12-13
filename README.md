@@ -11,6 +11,8 @@
 
 ![The dataflow UI: a payload traced through the rules, an alert delivered through its fallback, a silence](docs/demo.gif)
 
+**[Documentation and recipes: stellwerk.johanneskueber.com](https://stellwerk.johanneskueber.com/)**
+
 ## Why stellwerk exists
 
 A homelab or a small platform has a dozen things that want to tell you something: Alertmanager, Grafana, Uptime Kuma, Proxmox, the backup job, the media apps, CI, Kubernetes events. Each one has its own notification settings, and they end up spread over a chat app, a mail folder and a push service, often through someone else's cloud. That leads to the same problems everywhere:
@@ -102,7 +104,7 @@ delivery: { spool: ./spool.db }
 ui: { listen: "127.0.0.1:8081" }
 ```
 
-[`stellwerk.example.yaml`](stellwerk.example.yaml) shows every section with comments. Editors with the YAML language server complete and check the file against [the JSON schema](docs/stellwerk.schema.json). Secrets can come from environment variables or mounted files instead of the YAML, see [where config comes from](docs/configuration.md#where-config-comes-from).
+[`stellwerk.example.yaml`](stellwerk.example.yaml) shows every section with comments. Editors with the YAML language server complete and check the file against [the JSON schema](docs/stellwerk.schema.json). Secrets can come from environment variables or mounted files instead of the YAML, see [where config comes from](https://stellwerk.johanneskueber.com/docs/configuration/).
 
 ```sh
 stellwerk -check          # validates config, rules, templates and expressions
@@ -117,7 +119,7 @@ Send a test message:
 curl -H "Authorization: Bearer $TOKEN_DEFAULT" -d '{"text": "hello from stellwerk"}' http://localhost:8080/in/test
 ```
 
-Then point your apps at `https://<your-host>/in/<source>`. The [recipes](docs/recipes) have copy and paste setups for Alertmanager, Grafana, Uptime Kuma, the *arr apps, Proxmox, TrueNAS, Home Assistant, Watchtower, Diun, GitHub, Gitea, Forgejo and cron jobs.
+Then point your apps at `https://<your-host>/in/<source>`. The [recipes](https://stellwerk.johanneskueber.com/docs/recipes/) have copy and paste setups for Alertmanager, Grafana, Uptime Kuma, the *arr apps, Proxmox, TrueNAS, Home Assistant, Watchtower, Diun, GitHub, Gitea, Forgejo and cron jobs.
 
 ### 4. Shape the rules and test them
 
@@ -146,7 +148,7 @@ Before you rely on stellwerk for things that matter:
 - [ ] `self_ping` points at an outside check such as healthchecks.io, the one alarm stellwerk cannot raise about itself.
 - [ ] For Matrix: the data directory and `pickle_key` are backed up together.
 
-[Operations](docs/operations.md) explains each of these.
+The [documentation](https://stellwerk.johanneskueber.com/docs/) explains each of these.
 
 ## Targets
 
@@ -174,9 +176,11 @@ Want a target that is not listed, or one moved up? [Open an issue](https://githu
 
 | | |
 |---|---|
-| [Configuration](docs/configuration.md) | Config layers, targets and accounts, fallbacks, spool, source kinds, expressions, templates |
-| [Operations](docs/operations.md) | Silences, chat commands, digests, ping URLs, canary, rule tests, reload, reliability, high availability, audit log, metrics, UI |
-| [Recipes](docs/recipes) | App by app setups |
+| [Getting started](https://stellwerk.johanneskueber.com/docs/getting-started/) | From nothing to a tested rule |
+| [Configuration](https://stellwerk.johanneskueber.com/docs/reference/) | Every key with its default |
+| [Recipes](https://stellwerk.johanneskueber.com/docs/recipes/) | App by app setups |
+| [Operating it](https://stellwerk.johanneskueber.com/docs/operate/) | Check, reload, back up, upgrade |
+| [All pages](https://stellwerk.johanneskueber.com/docs/) | Sources, rules, templates, Matrix, heartbeats, canary, silences, UI, delivery, high availability |
 | [Architecture and testing](docs/ARCHITECTURE.md) | Hexagonal core, use cases, ports, test strategy |
 | [Extending](docs/extending.md) | New sources, targets, expression engines, spools, coordinators |
 | [Decisions](docs/adr) | Architecture decision records |

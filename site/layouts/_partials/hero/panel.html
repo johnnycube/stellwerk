@@ -1,0 +1,65 @@
+{{- /*
+  The track diagram of the home page, drawn from assets/hero/panel.json: u counts tiles along the way of a message,
+  v counts tracks. "wide" runs from left to right, "tall", for narrow screens, from top to bottom.
+  A lamp has the class on-<event> for every event that sets its route and stop-<event> where the event fails or waits;
+  site.css lights them. It repeats what the text beside it says, so it is hidden from screen readers.
+*/ -}}
+{{- $p := .panel -}}
+{{- $tall := eq .layout "tall" -}}
+{{- $w := cond $tall 64.0 64.0 -}}{{- $h := cond $tall 37.0 58.0 -}}
+{{- $top := cond $tall 1.6 0.0 -}}{{- $bottom := cond $tall 1.3 0.0 -}}
+{{- $cols := cond $tall 5 13 -}}{{- $rows := cond $tall 13 5 -}}
+{{- $width := mul $cols $w -}}{{- $height := mul (add $rows $top $bottom) $h -}}
+{{- $segments := slice -}}
+{{- range $r := $p.runs -}}
+  {{- range $u := seq $r.from (sub $r.to 1) -}}
+    {{- $y := add $r.v 0.5 -}}
+    {{- $segments = $segments | append (slice (dict "at" (slice $u $y (add $u 1) $y) "on" $r.on "stop" $r.stop)) -}}
+  {{- end -}}
+{{- end -}}
+{{- $segments = $segments | append $p.parts -}}
+{{- $track := "" -}}{{- $lamps := slice -}}
+{{- range $s := $segments -}}
+  {{- $a := $s.at -}}
+  {{- $x1 := mul (index $a 0) $w }}{{ $y1 := mul (index $a 1) $h }}{{ $x2 := mul (index $a 2) $w }}{{ $y2 := mul (index $a 3) $h -}}
+  {{- if $tall -}}
+    {{- $x1 = mul (index $a 1) $w }}{{ $y1 = mul (add (index $a 0) $top) $h }}{{ $x2 = mul (index $a 3) $w }}{{ $y2 = mul (add (index $a 2) $top) $h -}}
+  {{- end -}}
+  {{- $track = printf "%sM%.1f %.1fL%.1f %.1f" $track (float $x1) (float $y1) (float $x2) (float $y2) -}}
+  {{- $dx := sub $x2 $x1 }}{{ $dy := sub $y2 $y1 -}}
+  {{- $from := 0.28 }}{{ $to := 0.72 -}}
+  {{- $class := "lamp" -}}
+  {{- range split (or $s.on "") " " }}{{ with . }}{{ $class = printf "%s on-%s" $class . }}{{ end }}{{ end -}}
+  {{- range split (or $s.stop "") " " }}{{ with . }}{{ $class = printf "%s stop-%s" $class . }}{{ end }}{{ end -}}
+  {{- $d := printf "M%.1f %.1fL%.1f %.1f" (float (add $x1 (mul $dx $from))) (float (add $y1 (mul $dy $from))) (float (add $x1 (mul $dx $to))) (float (add $y1 (mul $dy $to))) -}}
+  {{- $lamps = $lamps | append (dict "d" $d "class" $class "n" (index $a 0)) -}}
+{{- end -}}
+<svg class="sw-panel sw-panel-{{ .layout }}" viewBox="0 0 {{ $width }} {{ $height }}" aria-hidden="true" focusable="false">
+  <path class="joint" d="
+    {{- range seq 1 (sub $cols 1) }}M{{ mul . $w }} 0V{{ $height }}{{ end -}}
+    {{- range seq 1 (sub $rows 1) }}M0 {{ mul (add . $top) $h }}H{{ $width }}{{ end -}}
+    {{- if $tall }}M0 {{ mul $top $h }}H{{ $width }}M0 {{ mul (add $rows $top) $h }}H{{ $width }}{{ end }}" />
+  <path class="track" d="{{ $track }}" />
+  {{- $bu := index $p.buffer 0 }}{{ $bv := index $p.buffer 1 }}
+  {{- if $tall }}
+  <path class="buffer" d="M{{ sub (mul $bv $w) 9 }} {{ mul (add $bu $top) $h }}h18" />
+  {{- else }}
+  <path class="buffer" d="M{{ mul $bu $w }} {{ sub (mul $bv $h) 9 }}v18" />
+  {{- end }}
+  {{- range $lamps }}
+  <path class="{{ .class }}" style="--n:{{ .n }}" d="{{ .d }}" />
+  {{- end }}
+  {{- $su := index $p.signal.at 0 }}{{ $sv := index $p.signal.at 1 }}
+  {{- if $tall }}
+  <path class="mast" d="M{{ add (mul $sv $w) 14 }} {{ sub (mul (add $su $top) $h) 9 }}v9h6" />
+  <circle class="roundel stop-{{ $p.signal.stop }}" style="--n:{{ $su }}" cx="{{ add (mul $sv $w) 14 }}" cy="{{ sub (mul (add $su $top) $h) 14 }}" r="5.5" />
+  {{- else }}
+  <path class="mast" d="M{{ sub (mul $su $w) 8 }} {{ sub (mul $sv $h) 18 }}h16v-6" />
+  <circle class="roundel stop-{{ $p.signal.stop }}" style="--n:{{ $su }}" cx="{{ sub (mul $su $w) 12 }}" cy="{{ sub (mul $sv $h) 18 }}" r="5.5" />
+  {{- end }}
+  {{- range $p.labels }}
+  {{- $l := index . $.layout }}
+  {{- $x := mul (index $l 0) $w }}{{ $y := mul (cond $tall (add (index $l 1) $top) (index $l 1)) $h }}
+  <text x="{{ $x }}" y="{{ $y }}" text-anchor="{{ index $l 2 }}">{{ .text }}{{ with .kind }}{{ if $tall }}<tspan class="kind" x="{{ $x }}" dy="15">{{ . }}</tspan>{{ else }}<tspan class="kind" dx="5">{{ . }}</tspan>{{ end }}{{ end }}</text>
+  {{- end }}
+</svg>

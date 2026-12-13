@@ -26,6 +26,7 @@ make check         # the definition of green, the same target CI runs
 - The core (`internal/core`) stays pure: no I/O, no adapters. New technology enters as an adapter behind a port. `internal/archtest` fails the build otherwise.
 - A new adapter is done when it passes its port's contract suite (`portstest`, `enginetest`). [docs/extending.md](docs/extending.md) shows how.
 - Config changes: update `stellwerk.example.yaml`, run `go run -tags goolm ./cmd/stellwerk -schema > docs/stellwerk.schema.json`.
+- User docs and recipes are the website in `site/`. Edit `site/content/docs`; the Go tests build every block there that starts with `# stellwerk.yaml`, refuse unknown keys, also in `settings` and `options`, and run its `tests:`. Start a block with that line if it is configuration of stellwerk. No test covers the other blocks, commands and outputs, so run those yourself. `docs/` has what contributors need.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, ...). The hook checks it.
 - User-facing changes get a line in CHANGELOG.md under the next version.
 

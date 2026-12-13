@@ -1,0 +1,116 @@
+[
+  {
+    "id": "disk",
+    "label": "A disk is full",
+    "from": "Alertmanager, 02:14",
+    "source": "alertmanager",
+    "body": {
+      "version": "4",
+      "status": "firing",
+      "commonLabels": {
+        "alertname": "DiskFull",
+        "severity": "critical"
+      },
+      "alerts": [
+        {
+          "status": "firing",
+          "labels": {
+            "alertname": "DiskFull"
+          },
+          "annotations": {
+            "summary": "/srv on nas.example.org has 1 % left"
+          }
+        }
+      ]
+    },
+    "show": [
+      "route critical"
+    ],
+    "note": "The first rule matches, so the rules below it are not asked. `loud` makes Matrix notify. The message is encrypted before it leaves stellwerk."
+  },
+  {
+    "id": "down",
+    "label": "The same, and Matrix is down",
+    "from": "The homeserver refuses connections",
+    "source": "alertmanager",
+    "down": "matrix/default",
+    "body": {
+      "version": "4",
+      "status": "firing",
+      "commonLabels": {
+        "alertname": "DiskFull",
+        "severity": "critical"
+      },
+      "alerts": [
+        {
+          "status": "firing",
+          "labels": {
+            "alertname": "DiskFull"
+          },
+          "annotations": {
+            "summary": "/srv on nas.example.org has 1 % left"
+          }
+        }
+      ]
+    },
+    "show": [
+      "route critical",
+      "destination alerts"
+    ],
+    "note": "Five attempts on the room fail. Then the fallback gets the message, with a note that says why. The sender is told that the alert was delivered."
+  },
+  {
+    "id": "backup",
+    "label": "The nightly backup did not run",
+    "from": "No ping for 25 hours",
+    "heartbeat": "nightly-backup",
+    "silence": "25h0m12s",
+    "show": [
+      "heartbeat nightly-backup"
+    ],
+    "note": "The backup job calls a ping URL after each run. This time nobody called, so stellwerk raises the alert itself, with the highest priority."
+  },
+  {
+    "id": "update",
+    "label": "Updates are waiting",
+    "from": "Alertmanager, a warning",
+    "source": "alertmanager",
+    "body": {
+      "version": "4",
+      "status": "firing",
+      "commonLabels": {
+        "alertname": "UpdatesPending",
+        "severity": "warning"
+      },
+      "alerts": [
+        {
+          "status": "firing",
+          "labels": {
+            "alertname": "UpdatesPending"
+          },
+          "annotations": {
+            "summary": "12 packages on nas.example.org"
+          }
+        }
+      ]
+    },
+    "show": [
+      "route other-alerts"
+    ],
+    "note": "The first rule asks for `severity: critical` and passes this one on. The second takes what is left from Alertmanager and sends it by mail, without noise."
+  },
+  {
+    "id": "media",
+    "label": "A film was added",
+    "from": "Jellyfin",
+    "source": "jellyfin",
+    "body": {
+      "title": "Added to the library",
+      "message": "Night Mail (1936)"
+    },
+    "show": [
+      "route media"
+    ],
+    "note": "Nobody has to know this right away. `digest` collects the messages of twelve hours and sends one summary."
+  }
+]
