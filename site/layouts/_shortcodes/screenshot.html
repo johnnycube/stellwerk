@@ -1,0 +1,7 @@
+{{- /* screenshot "name" "alt": images/name.webp, and on a phone its readable part, images/name-phone.webp. */ -}}
+{{- $name := .Get 0 -}}
+<picture>
+  <source media="(max-width: 40rem)" srcset="{{ printf "images/%s-phone.webp" $name | relURL }}" />
+  <img src="{{ printf "images/%s.webp" $name | relURL }}" alt="{{ .Get 1 }}" loading="lazy" />
+</picture>
+{{- /**/ -}}

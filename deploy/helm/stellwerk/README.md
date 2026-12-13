@@ -73,3 +73,6 @@ ui:
   expose: true
   protectedBy: ui.password in existingSecret
 ```
+
+More about it: [Kubernetes](https://stellwerk.johanneskueber.com/docs/kubernetes/) and the
+[configuration reference](https://stellwerk.johanneskueber.com/docs/reference/).

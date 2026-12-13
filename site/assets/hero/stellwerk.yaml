@@ -1,0 +1,56 @@
+sources:
+  alertmanager: { kind: alertmanager, token: "${TOKEN_ALERTMANAGER}" }
+  jellyfin:     { kind: generic, token: "${TOKEN_JELLYFIN}" }
+
+targets:
+  matrix:
+    type: matrix
+    settings:
+      homeserver: https://matrix.example.org
+      user_id: "@stellwerk:example.org"
+      password: "${MATRIX_PASSWORD}"
+      pickle_key: "${MATRIX_PICKLE_KEY}"
+  push:
+    type: ntfy
+    settings: { url: https://ntfy.example.org }
+  mail:
+    type: email
+    settings: { host: smtp.example.org, from: stellwerk@example.org }
+
+destinations:
+  alerts:
+    target: matrix
+    address: "!alerts:example.org"
+    fallback: phone
+  media:
+    target: matrix
+    address: "!media:example.org"
+  phone:
+    target: push
+    address: stellwerk-8f2c
+  inbox:
+    target: mail
+    address: me@example.org
+
+routes:
+  - name: critical
+    match:
+      source: alertmanager
+      labels: { severity: critical }
+    to: alerts
+    loud: true
+
+  - name: other-alerts
+    match: { source: alertmanager }
+    to: inbox
+
+  - name: media
+    match: { source: jellyfin }
+    to: media
+    digest: 12h
+
+heartbeats:
+  - name: nightly-backup
+    token: "${TOKEN_BACKUP}"
+    timeout: 25h
+    to: alerts

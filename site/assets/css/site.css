@@ -1,0 +1,369 @@
+/* Everything of this site alone: its fonts, its home page, its own shortcodes. Colours come from tokens.css. */
+
+/* 1. Type ---------------------------------------------------------------------------------------------------------- */
+
+/* DIN lettering, as engraved on the panels of relay signal boxes. The files are Latin subsets of D-DIN and Share Tech
+   Mono; the Open Font License asks for another name then (static/fonts/, content/licences.md). */
+@font-face {
+  font-family: "Stellwerk Panel";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/stellwerk-panel-bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Stellwerk Text";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/stellwerk-text-regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Stellwerk Text";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/stellwerk-text-bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Stellwerk Text";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/stellwerk-text-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Stellwerk Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/stellwerk-mono-regular.woff2") format("woff2");
+}
+:root {
+  --hx-font-sans: "Stellwerk Text", "DIN Alternate", "Bahnschrift", ui-sans-serif, system-ui, sans-serif;
+  --hx-font-mono: "Stellwerk Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --hx-default-font-family: var(--hx-font-sans);
+  --hx-default-mono-font-family: var(--hx-font-mono);
+  --sw-panel-font: "Stellwerk Panel", "DIN Alternate", "Bahnschrift", ui-sans-serif, sans-serif;
+}
+main :is(h1, h2, h3, h4),
+.hextra-nav-container a > span {
+  font-family: var(--sw-panel-font);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+/* The text face is wide and the code face is narrow: code a little larger sits level with the text around it. */
+:not(pre) > code {
+  font-size: 1em;
+}
+pre code {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+main .hextra-code-block pre:not(.lntable pre) {
+  border-radius: var(--poc-radius);
+}
+
+/*
+ * Code in ink with quiet comments, in place of the theme's two palettes. Keys have no colour of their own in the docs:
+ * the highlighter takes the value in { kind: ntfy, token: x } for a key. The excerpts on the home page are written one
+ * key per line, and get it.
+ */
+.highlight.highlight .chroma,
+.highlight.highlight .chroma span[class] {
+  color: var(--poc-ink);
+  font-weight: 400;
+}
+.highlight.highlight .chroma span:is(.c, .c1, .cm, .cp, .ch) {
+  color: var(--poc-muted);
+}
+.sw-rule .highlight.highlight .chroma span.nt {
+  color: var(--poc-accent);
+}
+
+/* The theme draws headings and tables in slate. Here they are in ink and on the site's own lines. */
+.content :is(h1, h2, h3, h4) {
+  color: var(--poc-ink);
+}
+.content h2,
+.content :is(table, tr, th, td) {
+  border-color: var(--poc-line);
+}
+.content table tr:is(tr) {
+  background: none;
+}
+.content table tr > th:is(th) {
+  background: var(--poc-inset);
+}
+.content table code {
+  font-size: 0.9375em;
+}
+
+/* 2. Home page ----------------------------------------------------------------------------------------------------- */
+
+.sw-home {
+  padding-block: 2.5rem 4rem;
+}
+.sw-intro h1 {
+  font-size: clamp(1.625rem, 1.2rem + 1.9vw, 2.5rem);
+  line-height: 1.16;
+  max-width: 31em;
+  text-wrap: balance;
+}
+.sw-intro p {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  margin-top: 0.875rem;
+  max-width: 44rem;
+}
+
+.sw-hero {
+  display: grid;
+  gap: 1.25rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 2rem;
+}
+.sw-events {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+.sw-events legend {
+  font-family: var(--sw-panel-font);
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin-bottom: 0.375rem;
+}
+.sw-events label {
+  align-items: baseline;
+  border-inline-start: 4px solid var(--poc-line);
+  cursor: pointer;
+  display: flex;
+  gap: 0.625rem;
+  line-height: 1.3;
+  padding: 0.4375rem 0.5rem 0.4375rem 0.75rem;
+}
+.sw-events label:hover {
+  background: var(--poc-inset);
+}
+.sw-events label:has(:checked) {
+  background: var(--poc-inset);
+  border-color: var(--poc-accent);
+}
+.sw-events input {
+  accent-color: var(--poc-accent);
+  flex: none;
+  height: 1rem;
+  translate: 0 0.125rem;
+  width: 1rem;
+}
+.sw-events small {
+  color: var(--poc-muted);
+  display: block;
+  font-size: 0.875rem;
+}
+
+/* The panel: enamelled tiles with engraved tracks, a slot in each, and a lamp behind the slot. */
+.sw-board {
+  align-self: start;
+  background: var(--panel-face);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--poc-radius);
+  min-width: 0;
+}
+.sw-panel {
+  display: block;
+  height: auto;
+  margin-inline: auto;
+  width: 100%;
+}
+.sw-panel-wide {
+  display: none;
+}
+.sw-panel-tall {
+  max-width: 24rem;
+}
+.sw-panel path {
+  fill: none;
+}
+.sw-panel .joint {
+  stroke: var(--panel-joint);
+  stroke-width: 1;
+}
+.sw-panel .track {
+  stroke: var(--panel-track);
+  stroke-linecap: round;
+  stroke-width: 11;
+}
+.sw-panel .buffer {
+  stroke: var(--panel-track);
+  stroke-width: 5;
+}
+.sw-panel .mast {
+  stroke: var(--panel-text);
+  stroke-width: 2;
+}
+.sw-panel .lamp {
+  stroke: var(--panel-slot);
+  stroke-width: 5;
+}
+.sw-panel .roundel {
+  fill: var(--panel-slot);
+  stroke: var(--panel-text);
+  stroke-width: 1.5;
+}
+.sw-panel text {
+  fill: var(--panel-text);
+  font-family: var(--sw-panel-font);
+  font-size: 14px;
+  font-weight: 700;
+}
+.sw-panel .kind {
+  font-family: var(--hx-font-sans);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* One rule per event of assets/hero/events.json: its lamps come on one after the other along the way. */
+.sw-hero:has(#ev-disk:checked) .on-disk,
+.sw-hero:has(#ev-down:checked) .on-down,
+.sw-hero:has(#ev-backup:checked) .on-backup,
+.sw-hero:has(#ev-update:checked) .on-update,
+.sw-hero:has(#ev-media:checked) .on-media {
+  stroke: var(--panel-route);
+  transition: stroke 60ms linear calc(var(--n) * 55ms);
+}
+.sw-hero:has(#ev-down:checked) .lamp.stop-down {
+  stroke: var(--panel-stop);
+  transition: stroke 60ms linear calc(var(--n) * 55ms);
+}
+.sw-hero:has(#ev-media:checked) .roundel.stop-media {
+  fill: var(--panel-stop);
+  transition: fill 60ms linear calc(var(--n) * 55ms);
+}
+
+.sw-result {
+  display: none;
+  gap: 1.25rem 2rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sw-hero:has(#ev-disk:checked) [data-event="disk"],
+.sw-hero:has(#ev-down:checked) [data-event="down"],
+.sw-hero:has(#ev-backup:checked) [data-event="backup"],
+.sw-hero:has(#ev-update:checked) [data-event="update"],
+.sw-hero:has(#ev-media:checked) [data-event="media"] {
+  display: grid;
+}
+.sw-result h2 {
+  font-size: 1.125rem;
+  margin-bottom: 0.5rem;
+}
+.sw-result p {
+  line-height: 1.5;
+}
+.sw-hero .highlight pre {
+  background: var(--poc-inset);
+  border-radius: var(--poc-radius);
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+}
+.sw-rule > p {
+  margin-top: 0.625rem;
+}
+.sw-paper {
+  border: 1px solid var(--poc-line);
+  border-radius: var(--poc-radius);
+  line-height: 1.5;
+  padding: 0.75rem 1rem;
+}
+.sw-paper > * + * {
+  margin-top: 0.5rem;
+}
+.sw-paper ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+.sw-paper hr {
+  border-color: var(--poc-line);
+}
+.sw-message dl {
+  margin-top: 0.625rem;
+}
+.sw-message dl > div {
+  display: flex;
+  gap: 0.75rem;
+  line-height: 1.5;
+}
+.sw-message dt {
+  color: var(--poc-muted);
+  flex: none;
+  width: 8rem;
+}
+.sw-message dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sw-config summary {
+  cursor: pointer;
+  padding-block: 0.25rem;
+}
+.sw-config .highlight {
+  margin-top: 0.5rem;
+}
+
+.sw-section {
+  border-top: 1px solid var(--poc-line);
+  display: grid;
+  gap: 0.75rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 3rem;
+  padding-top: 1.75rem;
+}
+.sw-section > h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.sw-section .content > :is(p, ul) {
+  max-width: 44rem;
+}
+.sw-section .content > :first-child {
+  margin-top: 0;
+}
+
+@media (width >= 48rem) {
+  .sw-panel-wide {
+    display: block;
+  }
+  .sw-panel-tall {
+    display: none;
+  }
+  .sw-events {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sw-events legend {
+    grid-column: 1 / -1;
+  }
+  .sw-result {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 68rem) {
+  .sw-hero {
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+  }
+  .sw-events {
+    display: block;
+  }
+  .sw-results,
+  .sw-config {
+    grid-column: 2;
+  }
+  .sw-section {
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+  }
+}
+
+/* On a phone the short words in the first column of a table stay whole. */
+.content table tr > :first-child {
+  min-width: 5.75rem;
+}

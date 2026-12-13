@@ -146,7 +146,7 @@ scheduled). The phases for targets are explained in the
 | source | alertmanager, generic | done | |
 | source | cloudevents | done | the format to use for anything new |
 | source | GitHub, Gitea, Forgejo, GitLab | done | `generic` plus signature or token_header |
-| source | Grafana Alerting | works | `alertmanager` kind, see docs/recipes |
+| source | Grafana Alerting | works | `alertmanager` kind, see the [recipe](https://stellwerk.johanneskueber.com/docs/recipes/grafana/) |
 | source | ntfy and Gotify publishers | done | `/ntfy`, `/gotify` |
 | source | Uptime Kuma, Gatus, healthchecks | todo | `generic` works, decoders add status and labels |
 | source | Kubernetes events | todo | today via kubernetes-event-exporter, later a direct watch |

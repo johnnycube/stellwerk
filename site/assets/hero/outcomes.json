@@ -1,0 +1,168 @@
+{
+  "backup": {
+    "verdict": "delivered",
+    "deliveries": [
+      {
+        "destination": "alerts",
+        "endpoint": "matrix/default",
+        "address": "!alerts:example.org",
+        "status": "sent",
+        "sends": 1,
+        "loud": true,
+        "priority": "urgent",
+        "message": "🚨 **nightly-backup did not check in** for 25h0m12s.",
+        "html": "🚨 <strong>nightly-backup did not check in</strong> for 25h0m12s."
+      }
+    ]
+  },
+  "disk": {
+    "http": 200,
+    "verdict": "delivered",
+    "trace": [
+      {
+        "route": "critical",
+        "matched": true,
+        "action": "deliver"
+      },
+      {
+        "route": "other-alerts",
+        "matched": false,
+        "action": "skipped"
+      },
+      {
+        "route": "media",
+        "matched": false,
+        "action": "skipped"
+      }
+    ],
+    "deliveries": [
+      {
+        "destination": "alerts",
+        "endpoint": "matrix/default",
+        "address": "!alerts:example.org",
+        "status": "sent",
+        "sends": 1,
+        "loud": true,
+        "priority": "high",
+        "message": "🔥 **DiskFull** FIRING · critical\n\n- /srv on nas.example.org has 1 % left",
+        "html": "<p>🔥 <strong>DiskFull</strong> FIRING · critical</p>\n<ul>\n<li>/srv on nas.example.org has 1 % left</li>\n</ul>"
+      }
+    ]
+  },
+  "down": {
+    "http": 200,
+    "verdict": "fallback",
+    "trace": [
+      {
+        "route": "critical",
+        "matched": true,
+        "action": "deliver"
+      },
+      {
+        "route": "other-alerts",
+        "matched": false,
+        "action": "skipped"
+      },
+      {
+        "route": "media",
+        "matched": false,
+        "action": "skipped"
+      }
+    ],
+    "deliveries": [
+      {
+        "destination": "alerts",
+        "endpoint": "matrix/default",
+        "address": "!alerts:example.org",
+        "status": "failed",
+        "sends": 5,
+        "loud": true,
+        "priority": "high",
+        "message": "🔥 **DiskFull** FIRING · critical\n\n- /srv on nas.example.org has 1 % left",
+        "html": "<p>🔥 <strong>DiskFull</strong> FIRING · critical</p>\n<ul>\n<li>/srv on nas.example.org has 1 % left</li>\n</ul>"
+      },
+      {
+        "destination": "phone",
+        "endpoint": "push/default",
+        "address": "stellwerk-8f2c",
+        "status": "sent",
+        "sends": 1,
+        "loud": true,
+        "priority": "high",
+        "message": "🔥 **DiskFull** FIRING · critical\n\n- /srv on nas.example.org has 1 % left\n\n↪ _Fallback: could not deliver to `alerts`._",
+        "html": "<p>🔥 <strong>DiskFull</strong> FIRING · critical</p>\n<ul>\n<li>/srv on nas.example.org has 1 % left</li>\n</ul>\n<p>↪ <em>Fallback: could not deliver to <code>alerts</code>.</em></p>"
+      }
+    ]
+  },
+  "media": {
+    "http": 200,
+    "verdict": "pending",
+    "trace": [
+      {
+        "route": "critical",
+        "matched": false,
+        "action": "",
+        "reason": "source \"jellyfin\" does not match \"alertmanager\""
+      },
+      {
+        "route": "other-alerts",
+        "matched": false,
+        "action": "",
+        "reason": "source \"jellyfin\" does not match \"alertmanager\""
+      },
+      {
+        "route": "media",
+        "matched": true,
+        "action": "deliver"
+      }
+    ],
+    "deliveries": [
+      {
+        "destination": "media",
+        "endpoint": "matrix/default",
+        "address": "!media:example.org",
+        "status": "pending",
+        "loud": false,
+        "priority": "normal",
+        "message": "**jellyfin**: Added to the library\nNight Mail (1936)",
+        "html": "<strong>jellyfin</strong>: Added to the library<br>\nNight Mail (1936)"
+      }
+    ],
+    "digest": "📬 **Digest**: 2 messages from `media` in the last 12h0m0s\n\n---\n\n**jellyfin**: Added to the library\nNight Mail (1936)\n\n---\n\n**jellyfin**: Added to the library\nCoal Face (1935)"
+  },
+  "update": {
+    "http": 200,
+    "verdict": "delivered",
+    "trace": [
+      {
+        "route": "critical",
+        "matched": false,
+        "action": "",
+        "reason": "label severity=\"warning\" does not match \"critical\""
+      },
+      {
+        "route": "other-alerts",
+        "matched": true,
+        "action": "deliver"
+      },
+      {
+        "route": "media",
+        "matched": false,
+        "action": "skipped"
+      }
+    ],
+    "deliveries": [
+      {
+        "destination": "inbox",
+        "endpoint": "mail/default",
+        "address": "me@example.org",
+        "status": "sent",
+        "sends": 1,
+        "loud": false,
+        "priority": "normal",
+        "message": "🔥 **UpdatesPending** FIRING · warning\n\n- 12 packages on nas.example.org",
+        "html": "<p>🔥 <strong>UpdatesPending</strong> FIRING · warning</p>\n<ul>\n<li>12 packages on nas.example.org</li>\n</ul>"
+      }
+    ]
+  }
+}
