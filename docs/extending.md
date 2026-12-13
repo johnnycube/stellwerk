@@ -36,7 +36,7 @@ func init() {
 func (t *Gotify) Send(ctx context.Context, address string, msg domain.Message) error { ... }
 ```
 
-Add the import to `internal/adapters/out/target/all/all.go`. Accounts come for free. Optional interfaces: `Run(ctx)`, `Ready() bool`, `Close() error`. `ntfy` is a complete small example.
+Add the import to `internal/adapters/out/target/all/all.go`. Accounts come for free. Optional interfaces: `Run(ctx)`, `Ready() bool`, `Close() error`. `ntfy` is a complete small example. Use `httpclient.New`, which refuses redirects that lose a message, and `target.StatusError`. The secrets of `settings` and the address are cut out of the errors `Send` returns. If the address of your type is no secret, add it to `redact.PublicAddress`.
 
 Then add a contract test next to it:
 

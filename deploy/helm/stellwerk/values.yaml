@@ -1,33 +1,42 @@
+# The image is repository[:tag][@digest]. Without a tag and a digest it is the
+# release this chart belongs to.
 image:
   repository: ghcr.io/johnnycube/stellwerk
-  tag: "@sha256:aac0f80ddf4e9413de82690464405550684a14934a417237dc9756c5c7316d79"            # default: the chart's appVersion
+  tag: ""             # image tags have no v: 0.1.3
+  digest: ""          # sha256:..., alone or next to a tag
   pullPolicy: IfNotPresent
 
 # The stellwerk configuration without secrets, as YAML. It goes into a
 # ConfigMap. Secrets go into the Secret below and are merged over it.
-config:
-  sources:
-    alertmanager: { kind: alertmanager }
-  targets:
-    matrix:
-      type: matrix
-      settings:
-        homeserver: https://matrix.example.org
-        allowed_inviters: ["@me:example.org"]
-      accounts:
-        alerts: { user_id: "@stellwerk:example.org", commands: true }
-  destinations:
-    alerts: { target: matrix, account: alerts, address: "!aaaa:example.org" }
-  routes:
-    - { name: everything, to: alerts }
-  heartbeats:
-    - { name: watchdog, source: alertmanager, labels: { alertname: Watchdog }, timeout: 10m, to: alerts }
+#
+# Required. It is empty because Helm merges maps: an example here would end up
+# in the configuration of everybody.
+#
+# config:
+#   sources:
+#     alertmanager: { kind: alertmanager }
+#   targets:
+#     matrix:
+#       type: matrix
+#       settings:
+#         homeserver: https://matrix.example.org
+#         allowed_inviters: ["@me:example.org"]
+#       accounts:
+#         alerts: { user_id: "@stellwerk:example.org", commands: true }
+#   destinations:
+#     alerts: { target: matrix, account: alerts, address: "!aaaa:example.org" }
+#   routes:
+#     - { name: everything, to: alerts }
+#   heartbeats:
+#     - { name: watchdog, source: alertmanager, labels: { alertname: Watchdog }, timeout: 10m, to: alerts }
+config: {}
 
 # Secret values, one key per config path, e.g.
 #   sources.alertmanager.token: ...
 #   targets.matrix.accounts.alerts.password: ...
-# Leave empty and set existingSecret to use a Secret you manage
-# (External Secrets, Sealed Secrets, SOPS).
+# Every value is a text with something in it. Leave the map empty and set
+# existingSecret to use a Secret you manage
+# (External Secrets, Sealed Secrets, SOPS). <name>-secrets is the chart's own.
 secrets: {}
 existingSecret: ""
 
@@ -53,8 +62,19 @@ service:
   type: ClusterIP
   port: 8080
 
+# The dataflow UI shows every message of the audit log, sends them again and
+# silences alerts. Without a password it must not be open to the cluster.
 ui:
-  enabled: true       # served on port 8081, reach it with kubectl port-forward
+  # Port 8081 on the loopback address of the pod. Nothing but
+  # kubectl port-forward reaches it.
+  enabled: true
+  # true: a port of the pod and of the Service, for an Ingress, a Gateway or
+  # other pods. The chart refuses that unless ui.password is in secrets, or
+  # protectedBy says what else protects it. A password in config does not count.
+  expose: false
+  # What protects the exposed UI if the chart sees no password, in your own
+  # words: "ui.password in existingSecret", "oauth2-proxy in front of it".
+  protectedBy: ""
 
 metrics:
   enabled: true       # port 9090, with prometheus.io annotations

@@ -1,11 +1,13 @@
 package scheduler
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -52,4 +54,49 @@ func TestSelfPing(t *testing.T) {
 	p3.ping(context.Background())
 	p4 := &SelfPing{URL: "://bad", Health: func() (bool, string) { return true, "" }, Log: p.Log, Client: srv.Client()}
 	p4.ping(context.Background())
+}
+
+// The address of the outside service is its password.
+func TestSelfPingLogsNoAddress(t *testing.T) {
+	var log bytes.Buffer
+	say := func(url string) string {
+		log.Reset()
+		p := &SelfPing{URL: url, Every: time.Hour, Health: func() (bool, string) { return true, "" }, Log: slog.New(slog.NewTextHandler(&log, nil))}
+		ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+		defer cancel()
+		p.Run(ctx)
+		return log.String()
+	}
+	for url, want := range map[string]string{
+		"http://127.0.0.1:1/s3cr3t?key=s3cr3t":     "connection refused",
+		"http://user:s3cr3t/x@127.0.0.1:1/s3cr3t":  "bad url",
+		"nonsense://127.0.0.1:1/s3cr3t?key=s3cr3t": "unsupported protocol scheme",
+	} {
+		if got := say(url); strings.Contains(got, "s3cr3t") || !strings.Contains(got, want) {
+			t.Errorf("want %q and no secret:\n%s", want, got)
+		}
+	}
+}
+
+// The outside service may move its address. A ping has no content that could
+// get lost, but the address it left is nobody else's business.
+func TestSelfPingFollowsRedirects(t *testing.T) {
+	var log bytes.Buffer
+	pings := make(chan string, 9)
+	final := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { pings <- r.URL.Path + " " + r.Referer() }))
+	defer final.Close()
+	srv := httptest.NewServer(http.RedirectHandler(strings.Replace(final.URL, "127.0.0.1", "localhost", 1)+"/moved", http.StatusMovedPermanently))
+	defer srv.Close()
+	p := &SelfPing{URL: srv.URL + "/s3cr3t", Every: time.Hour, Health: func() (bool, string) { return true, "" }, Log: slog.New(slog.NewTextHandler(&log, nil))}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	p.Run(ctx)
+	select {
+	case got := <-pings:
+		if got != "/moved " || log.Len() > 0 {
+			t.Errorf("ping and referer: %q, log: %s", got, log.String())
+		}
+	default:
+		t.Errorf("no ping, log: %s", log.String())
+	}
 }

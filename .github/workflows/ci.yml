@@ -43,7 +43,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
-      - run: helm lint deploy/helm/stellwerk
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: helm lint deploy/helm/stellwerk -f test/chart/values.yaml
+      - name: Chart as released, with its defaults and with a config of one's own
+        run: make chart-test
       - name: kubeconform, pinned and checksum-verified
         env:
           # renovate: datasource=github-releases depName=yannh/kubeconform
@@ -55,6 +60,17 @@ jobs:
           tar xzf kubeconform-linux-amd64.tar.gz kubeconform
       - name: Render and validate against the Kubernetes schemas
         run: |
-          helm template t deploy/helm/stellwerk | ./kubeconform -strict -summary
-          helm template t deploy/helm/stellwerk --set ha.replicas=3 --set ha.secret=ci --set serviceMonitor.enabled=true | ./kubeconform -strict -summary -ignore-missing-schemas
+          set -o pipefail
+          helm template t deploy/helm/stellwerk -f test/chart/values.yaml | ./kubeconform -strict -summary
+          helm template t deploy/helm/stellwerk -f test/chart/values.yaml --set ha.replicas=3 --set ha.secret=ci --set serviceMonitor.enabled=true --set ui.expose=true --set-string "secrets.ui\.password=ci" | ./kubeconform -strict -summary -ignore-missing-schemas
           ./kubeconform -strict -summary deploy/kubernetes/stellwerk.yaml
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The image and the Compose file as shipped deliver a message
+        run: make compose-test

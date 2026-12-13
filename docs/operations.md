@@ -86,6 +86,8 @@ ntfy publishing by `PUT`/`POST /ntfy/<topic>`, the JSON publish to `/ntfy`, `GET
 ## Reliability
 
 - **Retries that listen.** Senders classify errors: permanent ones (404, 403, a 550 from the mail server, a Matrix room the bot is not in) are not retried, `429` and Matrix rate limits are retried after the time the server asks for, the rest backs off exponentially with ±20 % jitter.
+- **No message gets lost in a redirect.** A 307 or 308 to the same host name is followed, unless it goes from `https` to `http`. Any other redirect would drop the body of the message or take its credentials to another host, so it is a failure. A 301 or 308 is not retried, configure the URL it points to.
+- **Permanent failures do not show in the health of stellwerk.** They do not open the breaker, so `/readyz`, the self ping and `stellwerk_endpoint_breaker_open` stay fine while a wrong URL, token or room loses every message. Watch `stellwerk_deliveries_total{result="error"}`, give the destination a fallback, or let the [canary](#the-canary) test it.
 - **Circuit breaker.** After `breaker_failures` (3) deliveries to an account failed in a row, it is skipped for `breaker_cooldown` (1m): messages go to fallbacks at once instead of waiting through every retry. `stellwerk_endpoint_breaker_open` shows it.
 - **Late and stale messages.** A message sent later than `late_after` (10m) after it came in gets a note with its age. One older than `max_age` (off by default) is not sent at all, so a long outage does not end in a flood of stale "firing" alerts.
 - **Tested the hard way.** CI kills the binary with SIGKILL in the middle of failing deliveries and checks that the restarted one delivers everything (`test/process`), fuzzes every decoder, runs `govulncheck`, and runs the Matrix parts against a real Synapse.
@@ -121,6 +123,8 @@ audit:
   log: false           # optional: one log line per finished entry, for Loki & co.
 ```
 
+Errors are there without the secrets of a target: URLs, tokens, header values and the topics or paths of `ntfy` and `webhook` destinations are cut out, also from what a target answers. That works for a secret as it is configured, in any case, and URL-encoded, HTML-escaped, as JSON or as Base64. One that a target shortens, hashes or encodes in another way gets through, as does one of fewer than four characters. Of a path, the whole, the last part and every part with a digit or at least eight characters is cut out: a short word in the middle stays if a target repeats it alone. The payload, the messages and the configured address of a destination are kept as they are, set `payload: false` if the payload is sensitive. A sender in `sync` mode only learns which target failed (`502`, `delivery failed: push`), the reason is in the log and here.
+
 The file and log get an entry once it is finished (all deliveries sent or given up). Each node keeps its own audit log. With HA, look at the node that received the message, or collect the files or logs centrally.
 
 ## Metrics and limits
@@ -131,6 +135,6 @@ A source can be limited per name: `sources.sonarr.rate_limit: 60/m` (also `/s`, 
 
 ## Dataflow UI
 
-Open `http://127.0.0.1:8081` (`ssh -L 8081:127.0.0.1:8081 host`). Sources run into one main line, each rule is a switch branching off to its destinations, drop rules end in a red buffer stop, heartbeats sit on top. Destinations show which account sends. A legend under the graph explains the lines and markers. With HA on, the header shows the nodes and the leader.
+Open `http://127.0.0.1:8081` (`ssh -L 8081:127.0.0.1:8081 host`). Whoever reaches it reads every message, sends them again and silences alerts, so set `ui.password` before it listens on anything but loopback. Sources run into one main line, each rule is a switch branching off to its destinations, drop rules end in a red buffer stop, heartbeats sit on top. Destinations show which account sends. A legend under the graph explains the lines and markers. With HA on, the header shows the nodes and the leader.
 
 Tabs at the top split the UI: **Yard** (the whole dataflow), **Try a payload**, **Audit log** and **Silences**. Every source, rule, heartbeat, destination and target has its own page (`#/rule/<name>`, `#/source/<name>`, `#/destination/<name>`, `#/target/<name>`, `#/heartbeat/<name>`) with a graph of only its connections. Clicking anything in a graph shows its details in the side panel, the ↗ icon next to its name opens its page. **Try a payload** shows the path a body takes, why each rule did or did not match, and the message each destination would get. Nothing is sent.

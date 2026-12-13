@@ -1,18 +1,33 @@
 # Single node on a VPS outside the cluster you monitor.
 # Put a TLS reverse proxy (Caddy, Traefik) in front of port 8080.
+#
+# From a clone of the repository, in this directory:
+#
+#   printf 'TOKEN=%s\nTOPIC=stellwerk-%s\nSTELLWERK_UI__PASSWORD=%s\n' $(for i in 1 2 3; do head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'; echo; done) > .env
+#   docker compose up -d --build
+#   . ./.env
+#   echo "subscribe to https://ntfy.sh/$TOPIC"
+#   curl -H "Authorization: Bearer $TOKEN" -d '{"message":"hello"}' http://127.0.0.1:8080/in/app
+#
+# The rules are in config/stellwerk.yaml.
 services:
   stellwerk:
-    build: ..
+    build: ..           # or image: ghcr.io/johnnycube/stellwerk:<version>, newer than 0.1.3
     restart: unless-stopped
-    env_file: .env      # secrets as STELLWERK_* variables, e.g. STELLWERK_SOURCES__ALERTMANAGER__TOKEN=...
+    env_file: .env      # secrets, for ${...} in the config or as STELLWERK_* variables
     environment:
       STELLWERK_CONFIG: /config/stellwerk.yaml
       STELLWERK_NODE_ID: a
+      STELLWERK_UI__LISTEN: ":8081"
+      STELLWERK_UI__PASSWORD: ${STELLWERK_UI__PASSWORD:?set it in .env, the UI shows every message}
     volumes:
-      - ./stellwerk.yaml:/config/stellwerk.yaml:ro
-      - stellwerk-data:/data     # Matrix device + keys, back this up
+      - ./config:/config:ro,z
+      - stellwerk-data:/data     # spool, audit file, Matrix device and keys: back this up
     ports:
       - "127.0.0.1:8080:8080"    # ingest, behind your TLS proxy
-      - "127.0.0.1:8081:8081"    # UI, set ui.listen: ":8081" (or STELLWERK_UI__LISTEN=:8081), reach it via SSH tunnel
+      - "127.0.0.1:8081:8081"    # UI, reach it via SSH tunnel; the password is in .env
 volumes:
+  # stellwerk runs as uid 65532. A volume that belongs to root and has files
+  # in it, from a container that ran as root, has to be given away once:
+  #   docker run --rm -v deploy_stellwerk-data:/data alpine:3 chown -R 65532:65532 /data
   stellwerk-data:

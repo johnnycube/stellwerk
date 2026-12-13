@@ -1,0 +1,8 @@
+# The smallest configuration, for everything that renders the chart without a
+# user: helm lint, kubeconform, the release check and the tests.
+config:
+  sources: { app: { kind: generic } }
+  targets: { push: { type: ntfy, settings: { url: "http://ntfy.example.org" } } }
+  destinations: { phone: { target: push, address: phone } }
+  routes: [ { name: all, to: phone } ]
+secrets: { sources.app.token: app-token }

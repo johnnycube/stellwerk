@@ -14,6 +14,7 @@ import (
 
 	"github.com/johnnycube/stellwerk/internal/adapters/out/target"
 	"github.com/johnnycube/stellwerk/internal/core/domain"
+	"github.com/johnnycube/stellwerk/internal/httpclient"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -59,7 +60,7 @@ func New(env target.Env, s Settings) (*Ntfy, error) {
 		s.Timeout = 10 * time.Second
 	}
 	s.URL = strings.TrimRight(s.URL, "/")
-	return &Ntfy{s: s, client: &http.Client{Timeout: s.Timeout}}, nil
+	return &Ntfy{s: s, client: httpclient.New(s.Timeout)}, nil
 }
 
 // Publish is the JSON body ntfy accepts on its root URL.

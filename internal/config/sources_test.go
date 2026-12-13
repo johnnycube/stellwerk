@@ -296,6 +296,109 @@ func TestRedacted(t *testing.T) {
 	}
 }
 
+// Secrets also sit in URLs, in headers and in addresses that work like a password.
+func TestRedactedURLsHeadersAndAddresses(t *testing.T) {
+	out, err := Redacted(LoadOptions{File: write(t, t.TempDir(), "s.yaml", `
+sources: { a: { kind: generic, token: s3cr3t } }
+targets:
+  hook:
+    type: webhook
+    settings: { url: "https://hooks.example.org/s3cr3t?key=s3cr3t", headers: { X-Auth: s3cr3t, Cookie: "sid=s3cr3t", Authorization: s3cr3t, Accept: text/plain } }
+    accounts: { one: {}, two: { url: "https://bot:s3cr3t@hooks.example.org", headers: { X-Other: s3cr3t } } }
+  push: { type: ntfy, settings: { url: "https://ntfy.example.org/", token: s3cr3t } }
+  mail: { type: email, settings: { host: smtp.example.org, username: bot, password: s3cr3t, from: a@example.org } }
+destinations:
+  hook: { target: hook, account: one, address: /s3cr3t }
+  phone: { target: push, address: s3cr3t-topic }
+  inbox: { target: mail, address: me@example.org }
+routes: [ { to: phone } ]
+self_ping: { url: https://hc.example.org/s3cr3t, fail_url: "https://kuma.example.org/api/push/s3cr3t?status=down" }
+`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "s3cr3t") {
+		t.Errorf("secrets leaked:\n%s", out)
+	}
+	for _, want := range []string{"https://hooks.example.org", "X-Auth:", "Cookie:", "Accept: text/plain", "url: https://ntfy.example.org/\n", "https://hc.example.org", "https://kuma.example.org", "me@example.org", "smtp.example.org", "username: bot"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("%q is no secret and helps to find a mistake:\n%s", want, out)
+		}
+	}
+}
+
+// With anchors a secret is written once and used under several names, also
+// under one that says nothing. The output is the merged result, without them.
+func TestRedactedWithAnchors(t *testing.T) {
+	out, err := Redacted(LoadOptions{File: write(t, t.TempDir(), "s.yaml", `
+sources: { a: { kind: generic, token: &t s3cr3t-one } }
+targets:
+  one: { type: webhook, settings: &s { url: "https://hooks.example.org/x", headers: { X-Auth: *t } } }
+  two: { type: webhook, settings: { <<: *s, token: s3cr3t-two } }
+  three: { type: ntfy, settings: { tags: [*t], token: *t } }
+destinations: { phone: { target: three, address: x } }
+routes: [ { to: phone } ]
+`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "s3cr3t-two") || strings.Contains(out, "*") && strings.Contains(out, "<<:") || strings.Count(out, "X-Auth: <redacted>") != 2 {
+		t.Errorf("output:\n%s", out)
+	}
+}
+
+// A comment is a usual place for an old token.
+func TestRedactedHasNoComments(t *testing.T) {
+	out, err := Redacted(LoadOptions{File: write(t, t.TempDir(), "s.yaml", `
+# c0mment
+sources:
+  # c0mment
+  a: # c0mment
+    kind: generic
+    token: t # c0mment
+    options: # c0mment
+      # c0mment
+      status_field: state # c0mment
+      # c0mment
+ui:
+  # c0mment
+  password: pw # c0mment
+ha: { enabled: false } # c0mment
+targets:
+  # c0mment
+  hook:
+    type: webhook # c0mment
+    settings: # c0mment
+      # c0mment
+      url: https://hooks.example.org # c0mment
+      headers: # c0mment
+        # c0mment
+        Accept: text/plain # c0mment
+      tags:
+        # c0mment
+        - a # c0mment
+        # c0mment
+    accounts:
+      # c0mment
+      one: # c0mment
+        # c0mment
+        timeout: 5s # c0mment
+        # c0mment
+destinations: { phone: { target: hook, account: one, address: /x } } # c0mment
+routes: [ { to: phone } ]
+# c0mment
+`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "c0mment") {
+		t.Errorf("comments in the output:\n%s", out)
+	}
+	if !strings.Contains(out, "status_field: state") || !strings.Contains(out, "timeout: 5s") {
+		t.Errorf("settings are missing:\n%s", out)
+	}
+}
+
 func TestAnyKeyForTheFallbackSource(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "sources._any.token", "file-token")

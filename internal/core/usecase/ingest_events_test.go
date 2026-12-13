@@ -79,7 +79,7 @@ func TestIngestEvents_FailedDeliveryAsksForRetryAndIsNotMarkedSeen(t *testing.T)
 	w := newWorld(t)
 	w.hook.FailAll(true)
 	res := w.in("a", critical())
-	if res.Outcome != ports.Failed || !strings.Contains(res.Detail, "fake sender down") {
+	if res.Outcome != ports.Failed || res.Detail != "delivery failed: hook" {
 		t.Fatalf("want failed, got %v %q", res.Outcome, res.Detail)
 	}
 	if w.hook.Attempts() != 2 {

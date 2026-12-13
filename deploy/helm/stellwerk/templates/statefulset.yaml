@@ -27,7 +27,7 @@ spec:
       securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: stellwerk
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          image: {{ include "stellwerk.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
             - { name: STELLWERK_CONFIG, value: /etc/stellwerk/config/stellwerk.yaml }
@@ -37,7 +37,7 @@ spec:
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
           ports:
             - { name: http, containerPort: 8080 }
-            {{- if .Values.ui.enabled }}
+            {{- if include "stellwerk.uiExposed" . }}
             - { name: ui, containerPort: 8081 }
             {{- end }}
             {{- if .Values.metrics.enabled }}

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"sort"
 	"strings"
@@ -30,6 +31,7 @@ import (
 	"github.com/johnnycube/stellwerk/internal/core/domain"
 	"github.com/johnnycube/stellwerk/internal/core/ports"
 	"github.com/johnnycube/stellwerk/internal/core/usecase"
+	"github.com/johnnycube/stellwerk/internal/redact"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -184,11 +186,11 @@ func (a *App) connectTargets(ctx context.Context) (map[string]ports.Sender, erro
 			}
 			t, err := target.New(ctx, tc.Type, target.Env{Target: name, Account: acc, NodeID: a.Cfg.NodeID, Log: a.Log, Commands: a.chatCommand}, settings)
 			if err != nil {
-				return nil, fmt.Errorf("targets.%s.accounts.%s: %w", name, acc, err)
+				return nil, fmt.Errorf("targets.%s.accounts.%s: %w", name, acc, redact.Error(err, redact.Settings(settings)...))
 			}
 			ep := domain.EndpointID(name, acc)
 			a.Endpoints[ep] = t
-			senders[ep] = t
+			senders[ep] = target.Discreet(t, tc.Type, settings)
 		}
 	}
 	return senders, nil
@@ -492,6 +494,22 @@ func (a *App) canaryPort() ports.RunCanary {
 	return a.Canary
 }
 
+func (a *App) warnAboutOpenUI(listen string) {
+	if a.Cfg.UI.Password == "" && !loopback(listen) {
+		a.Log.Warn("the web UI has no password: whoever reaches it reads every message and can silence alerts. Set ui.password, or let it listen on 127.0.0.1", "addr", listen)
+	}
+}
+
+// loopback reports whether only this host, or this pod, reaches a listener.
+func loopback(listen string) bool {
+	host, _, err := net.SplitHostPort(listen)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return host == "localhost" || (ip != nil && ip.IsLoopback())
+}
+
 // health is what the self ping reports: fine, or what keeps messages from
 // going out.
 func (a *App) health() (bool, string) {
@@ -559,6 +577,7 @@ func (a *App) Run(ctx context.Context) error {
 
 	servers := []*http.Server{{Addr: a.Cfg.Listen, Handler: a.HTTP.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second}}
 	if l := *a.Cfg.UI.Listen; l != "" {
+		a.warnAboutOpenUI(l)
 		servers = append(servers, &http.Server{Addr: l, Handler: a.HTTP.UIHandler(), ReadHeaderTimeout: 10 * time.Second})
 	}
 	if l := a.Cfg.Metrics.Listen; l != "" {

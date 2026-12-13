@@ -27,6 +27,8 @@ import (
 
 	"github.com/johnnycube/stellwerk/internal/adapters/out/coordination/memstate"
 	"github.com/johnnycube/stellwerk/internal/core/ports"
+	"github.com/johnnycube/stellwerk/internal/httpclient"
+	"github.com/johnnycube/stellwerk/internal/redact"
 )
 
 type peer struct {
@@ -63,7 +65,7 @@ func New(cfg Settings, log *slog.Logger) *Peers {
 	nodeID := cfg.NodeID
 	p := &Peers{
 		id: nodeID, secret: cfg.Secret, interval: cfg.Interval, st: memstate.New(),
-		client: &http.Client{Timeout: cfg.Interval}, log: log.With("component", "cluster"),
+		client: httpclient.New(cfg.Interval), log: log.With("component", "cluster"),
 	}
 	for _, c := range cfg.Peers {
 		if c.ID != nodeID {
@@ -163,6 +165,7 @@ func (p *Peers) pollAll(ctx context.Context) {
 // poll fetches one peer's state, records its health and merges its heartbeats.
 func (p *Peers) poll(ctx context.Context, pe *peer) {
 	st, err := p.fetchState(ctx, pe)
+	err = redact.Error(err, append(redact.URLParts(pe.url), p.secret)...)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if err != nil {
@@ -173,7 +176,7 @@ func (p *Peers) poll(ctx context.Context, pe *peer) {
 		return
 	}
 	if st.ID != pe.id {
-		pe.lastErr = fmt.Sprintf("peer at %s reports id %q, expected %q", pe.url, st.ID, pe.id)
+		pe.lastErr = fmt.Sprintf("the node at this URL reports id %q, expected %q", st.ID, pe.id)
 		return
 	}
 	if pe.lastErr != "" || pe.lastOK.IsZero() {
@@ -210,7 +213,7 @@ func (p *Peers) fetchState(ctx context.Context, pe *peer) (stateMsg, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return st, fmt.Errorf("state: %s", resp.Status)
+		return st, fmt.Errorf("state: %s", httpclient.Status(resp))
 	}
 	return st, json.NewDecoder(resp.Body).Decode(&st)
 }

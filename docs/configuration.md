@@ -14,7 +14,7 @@ See [`stellwerk.example.yaml`](../stellwerk.example.yaml). Editors with the YAML
 | `heartbeats` | Events that must keep arriving, with a timeout and where to alert. |
 | `delivery` | `sync` or `async`, timeout, retries, `dedupe_window`, `drain_timeout` for shutdown, `spool` file. |
 | `ha` | `enabled` (default false), `secret`, `peers`. |
-| `ui` | Listen address and optional password for the dataflow UI. |
+| `ui` | Listen address and password for the dataflow UI. Without a password it belongs on loopback, stellwerk warns at start otherwise. |
 | `log` | `level` (debug, info, warn, error) and `format` (text, json). |
 | `audit` | The audit log, see below. |
 | `metrics` | `listen` address for Prometheus metrics, empty = off. |
@@ -49,9 +49,9 @@ Every key can come from three layers. Each layer overrides the one before, so a 
 - `*` cannot appear in env names or Secret keys, write `_any`: `STELLWERK_SOURCES___ANY__TOKEN`, `sources._any.token`.
 - Lists and maps: a value starting with `[` or `{` is read as YAML, e.g. `STELLWERK_HA__PEERS=[{id: a, url: "http://a:8080"}]`. Single entries: `STELLWERK_HA__PEERS__1__URL=...`, `STELLWERK_ROUTES__0__TO=pager`.
 - Unknown keys inside a known section are errors. Variables whose first part is no config key are ignored with a warning that suggests the right spelling. Kubernetes service links (`STELLWERK_SERVICE_HOST`, `STELLWERK_PORT...`) are ignored silently.
-- `stellwerk -print-config` shows the merged result with passwords, tokens and keys redacted.
+- `stellwerk -print-config` shows the merged result with secrets redacted: passwords, tokens and keys, values under `headers` except for format headers such as `Accept` and `Content-Type`, all of a URL but its scheme and host, and the `address` of `ntfy` and `webhook` destinations. Read it before you post it anyway, secrets can hide in rules and templates.
 
-On Kubernetes, see [`deploy/kubernetes/stellwerk.yaml`](../deploy/kubernetes/stellwerk.yaml): a ConfigMap for rules, a Secret for values, a StatefulSet whose pod names become node IDs, a volume per pod for the Matrix keys, and a drained shutdown within `terminationGracePeriodSeconds`.
+On Kubernetes, see [`deploy/kubernetes/stellwerk.yaml`](../deploy/kubernetes/stellwerk.yaml): a ConfigMap for rules, a Secret for values, a StatefulSet whose pod names become node IDs, a volume per pod for the Matrix keys, and a drained shutdown within `terminationGracePeriodSeconds`. The [Helm chart](../deploy/helm/stellwerk) has the same. In both the UI listens inside the pod only, reach it with `kubectl port-forward`.
 
 ## Targets and accounts
 
@@ -76,6 +76,8 @@ destinations:
 | `webhook` | path appended to `url` | `url`, `headers`, `timeout`. Body: `source`, `route`, `markdown`, `loud`, `mentions`, `account`, `node`, `time`. |
 | `email` | recipients, comma separated | `host`, `port`, `tls` (`starttls` default, `implicit`, `none`), `username`, `password`, `from`, `subject_prefix`, `timeout`. Plain text, subject from the first line. |
 | `ntfy` | topic | `url` (default `https://ntfy.sh`), `token` or `username` and `password`, `tags`, `timeout`. First line becomes the title. |
+
+`url` and `homeserver` should be the final address. stellwerk follows a redirect only if it is a 307 or 308 to the same host name and not from `https` to `http`. Any other one is a failed delivery, with the host it points to in the log.
 
 `loud: true` (or any `mention`) makes the target notify. In Matrix that is `m.text` with intentional mentions, quiet messages are `m.notice`, which default push rules ignore.
 

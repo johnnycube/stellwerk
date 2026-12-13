@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -135,4 +137,28 @@ func TestPeersCoordinatorContract(t *testing.T) {
 		}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 		return portstest.CoordinatorUnderTest{Coordinator: p, Advance: time.Sleep}
 	})
+}
+
+// The cluster secret travels with every request, so it must not follow a
+// redirect, and a peer behind one is not alive.
+func TestPeerRedirectIsRefused(t *testing.T) {
+	var followed atomic.Bool
+	final := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		followed.Store(true)
+		_, _ = w.Write([]byte(`{"id":"b"}`))
+	}))
+	defer final.Close()
+	srv := httptest.NewServer(http.RedirectHandler(strings.Replace(final.URL, "127.0.0.1", "localhost", 1), http.StatusTemporaryRedirect))
+	defer srv.Close()
+	p := New(Settings{NodeID: "a", Secret: "s3cret", Interval: time.Second, Peers: []Peer{{ID: "a"}, {ID: "b", URL: srv.URL + "/s3cr3t-path"}}}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	p.pollAll(context.Background())
+	st := p.Status().Peers[1]
+	if followed.Load() || st.Alive || !strings.Contains(st.Error, "redirect") {
+		t.Errorf("followed: %v, status %+v", followed.Load(), st)
+	}
+	srv.Close()
+	p.pollAll(context.Background())
+	if e := p.Status().Peers[1].Error; e == "" || strings.Contains(e, "s3cr3t-path") {
+		t.Errorf("error: %q", e)
+	}
 }

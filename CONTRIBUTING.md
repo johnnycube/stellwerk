@@ -19,7 +19,7 @@ make               # check-fast: format check, lint on changed code, short tests
 make check         # the definition of green, the same target CI runs
 ```
 
-`make check` runs the formatter check, golangci-lint, `go vet` with and without HA, the tests with the race detector (plus the `noha` build and the kill and restart test), a coverage floor, govulncheck, the license allowlist, a tidy module graph, gitleaks, the schema and example config checks, and fleetlint. The Matrix end-to-end test needs a Synapse, see `test/e2e/e2e_test.go`.
+`make check` runs the formatter check, golangci-lint, `go vet` with and without HA, the tests with the race detector (plus the `noha` build and the kill and restart test), a coverage floor, govulncheck, the license allowlist, a tidy module graph, gitleaks, the schema and example config checks, and fleetlint. `make chart-test` (needs helm) and `make compose-test` (needs docker) run what people install, the packaged chart and the Compose file, CI runs both. The Matrix end-to-end test needs a Synapse, see `test/e2e/e2e_test.go`.
 
 ## Working rules
 

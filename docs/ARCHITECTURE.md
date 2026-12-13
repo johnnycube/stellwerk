@@ -40,6 +40,7 @@ Driven ports: `Sender`, `Receiver`, `Outbox`, `SilenceStore`, `Coordinator`, `Au
 - `internal/adapters/out`: targets, spool, audit, coordination (local, peers), stats, metrics.
 - `internal/adapters/engine`: expression engines (CEL) and their contract suite.
 - `internal/config`: reads YAML and maps it to `domain.Spec`.
+- `internal/httpclient`: the HTTP clients, which refuse redirects that lose a message or take its credentials elsewhere. `internal/redact`: cuts secrets out of errors and `-print-config`.
 - `internal/bootstrap`: the composition root, the only package that knows every adapter.
 - `internal/archtest`: fails the build if the dependency rule breaks, if a driving adapter imports use case implementations instead of ports, or if a driving port has no use case.
 
@@ -55,6 +56,7 @@ go test -tags "goolm noha" ./...
 - **Port contracts**: `portstest.CoordinatorContract`, `RecorderContract`, `SenderContract`, `ClockContract`, `AuditStoreContract`, `OutboxContract`, and `enginetest.EngineContract`. The fakes and every real adapter run the same suite: local and peers coordinators, the memory recorder and audit store, the SQLite spool (including reopening), the webhook, email and ntfy targets, the CEL engine. A new adapter is done when its contract test passes.
 - **Fuzzing**: every decoder, the matcher and duration parsers (`go test -fuzz`, 30 s each in CI).
 - **Process**: `test/process` builds the binary, kills it with SIGKILL during failing deliveries and checks that the restart delivers everything.
+- **Chart and Compose**: `test/chart` packages the Helm chart as the release does, checks the image reference, and starts the binary with the configuration it renders. `scripts/compose-test.sh` starts `deploy/docker-compose.yaml` with a new volume and waits for a message at an ntfy server.
 - **Docs**: every stellwerk snippet in `docs/recipes` is parsed and built, the schema in `docs/` must match the code, and the UI's script must parse.
 - **Integration**: the composition root end to end over HTTP, with two accounts, sync and async, dedupe, audit log, metrics, drained shutdown, a restart that resumes from the spool, fallbacks and a two-node HA cluster.
 - **End to end**: `test/e2e` runs against a real Synapse (`-tags "goolm e2e"`, see the file header). It registers users, creates encrypted rooms with its own E2EE client, and checks that two bot accounts deliver decryptable messages, that unencrypted rooms are refused, that the audit log matches, that chat commands work and only one bot answers, that the canary is decrypted by a second bot, that a room the bot is not in is reported, and that `stellwerk init` produces a working setup. CI starts Synapse in a container for it (`.github/workflows/e2e.yml`).

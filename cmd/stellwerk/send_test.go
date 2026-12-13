@@ -53,3 +53,16 @@ func TestSend(t *testing.T) {
 		t.Error("connection refused")
 	}
 }
+
+// Following a redirect would post nothing and report "delivered".
+func TestSendRefusesRedirects(t *testing.T) {
+	final := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("redirect followed") }))
+	defer final.Close()
+	srv := httptest.NewServer(http.RedirectHandler(final.URL, http.StatusMovedPermanently))
+	defer srv.Close()
+	var out strings.Builder
+	err := runSend([]string{"-url", srv.URL, "-source", "a", "-token", "t", "hello"}, strings.NewReader(""), &out, nil)
+	if err == nil || !strings.Contains(err.Error(), "redirect") || out.Len() > 0 {
+		t.Errorf("err %v, output %q", err, out.String())
+	}
+}

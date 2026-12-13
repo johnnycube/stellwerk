@@ -4,8 +4,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -196,7 +198,11 @@ func (u *IngestEvents) enqueue(p *pending, entry ports.AuditEntry) *ports.Ingest
 					u.audit.store.Finish(entry.ID, k, u.clock.Now(), err)
 				}
 			}
-			return &ports.IngestResult{Outcome: ports.Busy, Detail: err.Error()}
+			u.log.Error("delivery could not be queued", "source", p.ev.Source, "destination", d.Destination, "err", err)
+			if errors.Is(err, ErrQueueFull) {
+				return &ports.IngestResult{Outcome: ports.Busy, Detail: ErrQueueFull.Error()}
+			}
+			return &ports.IngestResult{Outcome: ports.Busy, Detail: "the message could not be queued, retry later"}
 		}
 		p.done = append(p.done, done)
 	}
@@ -222,19 +228,22 @@ func (u *IngestEvents) await(ctx context.Context, work []pending) ports.IngestRe
 		failed = append(failed, errs...)
 	}
 	if len(failed) > 0 {
-		return ports.IngestResult{Outcome: ports.Failed, Detail: strings.Join(failed, "; ")}
+		slices.Sort(failed)
+		return ports.IngestResult{Outcome: ports.Failed, Detail: "delivery failed: " + strings.Join(slices.Compact(failed), ", ")}
 	}
 	return ports.IngestResult{Outcome: ports.Delivered}
 }
 
-// wait collects the delivery errors of one event.
+// wait returns the targets that did not get one event. The error itself is
+// for the log and the audit log, which have it already: the sender is another
+// system and must not learn where its messages go or what is answered there.
 func (u *IngestEvents) wait(ctx context.Context, p pending, timeout <-chan time.Time) ([]string, *ports.IngestResult) {
 	var failed []string
-	for _, done := range p.done {
+	for i, done := range p.done {
 		select {
 		case err := <-done:
 			if err != nil {
-				failed = append(failed, err.Error())
+				failed = append(failed, targetOf(p.res.Deliveries[i]))
 			}
 		case <-timeout:
 			u.record(p.ev, p.res, "failed")
@@ -244,6 +253,12 @@ func (u *IngestEvents) wait(ctx context.Context, p pending, timeout <-chan time.
 		}
 	}
 	return failed, nil
+}
+
+// targetOf is the configured name of the target d goes to.
+func targetOf(d domain.Delivery) string {
+	name, _, _ := strings.Cut(d.Endpoint, "/")
+	return name
 }
 
 func silencedReason(s domain.Silence) string {

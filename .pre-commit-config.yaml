@@ -22,6 +22,7 @@ repos:
         args: [--maxkb=2048] # fleetlint repo/no-large-files: 2 MiB
       - id: check-yaml
         args: [--allow-multiple-documents] # deploy/kubernetes/stellwerk.yaml is one file of several objects
+        exclude: ^deploy/helm/stellwerk/templates/
       - id: check-toml
       - id: check-json
       - id: check-symlinks

@@ -12,6 +12,9 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/johnnycube/stellwerk/internal/httpclient"
+	"github.com/johnnycube/stellwerk/internal/redact"
 )
 
 // runSend posts one message to a running stellwerk, for scripts and cron:
@@ -128,14 +131,14 @@ func post(u string, raw []byte, token string, timeout time.Duration, stdout io.W
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := (&http.Client{Timeout: timeout}).Do(req)
+	resp, err := httpclient.New(timeout).Do(req)
 	if err != nil {
-		return fmt.Errorf("send: %w", err)
+		return fmt.Errorf("send: %w", redact.Error(err))
 	}
 	defer resp.Body.Close()
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
 	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("send: stellwerk answered %s: %s", resp.Status, strings.TrimSpace(string(msg)))
+		return fmt.Errorf("send: stellwerk answered %s: %s", httpclient.Status(resp), strings.TrimSpace(string(msg)))
 	}
 	fmt.Fprintf(stdout, "%s\n", map[int]string{200: "delivered", 202: "accepted", 204: "nothing to do: no rule sends it, or it was dropped or silenced"}[resp.StatusCode])
 	return nil
