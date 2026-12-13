@@ -14,7 +14,7 @@ See [`stellwerk.example.yaml`](../stellwerk.example.yaml). Editors with the YAML
 | `heartbeats` | Events that must keep arriving, with a timeout and where to alert. |
 | `delivery` | `sync` or `async`, timeout, retries, `dedupe_window`, `drain_timeout` for shutdown, `spool` file. |
 | `ha` | `enabled` (default false), `secret`, `peers`. |
-| `ui` | Listen address and optional password for the dataflow UI. |
+| `ui` | Listen address and password for the dataflow UI. Without a password it belongs on loopback, stellwerk warns at start otherwise. |
 | `log` | `level` (debug, info, warn, error) and `format` (text, json). |
 | `audit` | The audit log, see below. |
 | `metrics` | `listen` address for Prometheus metrics, empty = off. |

@@ -1004,3 +1004,40 @@ func TestCanaryOverTheUI(t *testing.T) {
 		t.Error("canary metric")
 	}
 }
+
+func TestWarnsAboutAnOpenUI(t *testing.T) {
+	for ui, want := range map[string]bool{
+		`{ listen: "127.0.0.1:0" }`:             false,
+		`{ listen: "localhost:0" }`:             false,
+		`{ listen: "[::1]:0" }`:                 false,
+		`{ listen: "" }`:                        false,
+		`{ listen: ":0", password: pw }`:        false,
+		`{ listen: ":0" }`:                      true,
+		`{ listen: "0.0.0.0:0", password: "" }`: true,
+		`{ listen: "192.0.2.1:0" }`:             true,
+	} {
+		cfg, err := config.Parse([]byte("listen: 127.0.0.1:0\nui: " + ui + `
+sources: { a: { kind: generic, token: t } }
+targets: { push: { type: ntfy, settings: { url: "http://127.0.0.1:1" } } }
+destinations: { phone: { target: push, address: x } }
+routes: [ { to: phone } ]
+`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var log syncBuffer
+		a, err := Build(cfg, slog.New(slog.NewTextHandler(&log, nil)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		if err := a.Connect(ctx); err != nil {
+			t.Fatal(err)
+		}
+		time.AfterFunc(50*time.Millisecond, cancel)
+		_ = a.Run(ctx) // 192.0.2.1 cannot be bound
+		if got := strings.Contains(log.String(), "the web UI has no password"); got != want {
+			t.Errorf("%s: warned %v, want %v\n%s", ui, got, want, log.String())
+		}
+	}
+}

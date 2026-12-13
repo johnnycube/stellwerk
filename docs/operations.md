@@ -135,6 +135,6 @@ A source can be limited per name: `sources.sonarr.rate_limit: 60/m` (also `/s`, 
 
 ## Dataflow UI
 
-Open `http://127.0.0.1:8081` (`ssh -L 8081:127.0.0.1:8081 host`). Sources run into one main line, each rule is a switch branching off to its destinations, drop rules end in a red buffer stop, heartbeats sit on top. Destinations show which account sends. A legend under the graph explains the lines and markers. With HA on, the header shows the nodes and the leader.
+Open `http://127.0.0.1:8081` (`ssh -L 8081:127.0.0.1:8081 host`). Whoever reaches it reads every message, sends them again and silences alerts, so set `ui.password` before it listens on anything but loopback. Sources run into one main line, each rule is a switch branching off to its destinations, drop rules end in a red buffer stop, heartbeats sit on top. Destinations show which account sends. A legend under the graph explains the lines and markers. With HA on, the header shows the nodes and the leader.
 
 Tabs at the top split the UI: **Yard** (the whole dataflow), **Try a payload**, **Audit log** and **Silences**. Every source, rule, heartbeat, destination and target has its own page (`#/rule/<name>`, `#/source/<name>`, `#/destination/<name>`, `#/target/<name>`, `#/heartbeat/<name>`) with a graph of only its connections. Clicking anything in a graph shows its details in the side panel, the ↗ icon next to its name opens its page. **Try a payload** shows the path a body takes, why each rule did or did not match, and the message each destination would get. Nothing is sent.

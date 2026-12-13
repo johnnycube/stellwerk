@@ -8,6 +8,7 @@
 - Errors in the log, the audit log, the UI and the self ping no longer contain URLs, tokens, passwords, header values or the topics and paths of `ntfy` and `webhook` destinations, also when the target repeats them in its answer.
 - `-print-config` also hides path, query and user info of URLs, the values under `headers` except for format headers such as `Accept` and `Content-Type`, and the `address` of `ntfy` and `webhook` destinations. It writes out YAML anchors, which could end in `unknown anchor`, and leaves out comments.
 - `ntfy`, `webhook`, Matrix, cluster peers and `stellwerk send` follow a redirect only if it is a `307` or `308` to the same host name and not from `https` to `http`. Any other one is a failure. After a 301, 302 or 303 a message was lost and counted as delivered, and a 307 or 308 took it to another host together with its credentials. The self ping follows redirects as before, without telling the new host the address it came from.
+- stellwerk warns at start when the web UI listens beyond loopback without a password.
 - Lines the Matrix library logs no longer contain the path of a request, nor credentials in the `homeserver` URL.
 
 ### Upgrading
