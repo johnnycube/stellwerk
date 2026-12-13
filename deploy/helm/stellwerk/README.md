@@ -31,3 +31,14 @@ secrets:
   targets.matrix.accounts.alerts.password: change-me
   targets.matrix.accounts.alerts.pickle_key: a-long-random-string-never-change-it
 ```
+
+## Image
+
+| Values | Image |
+|---|---|
+| none | `ghcr.io/johnnycube/stellwerk:<chart version>` |
+| `image.tag: 0.1.3` | `ghcr.io/johnnycube/stellwerk:0.1.3` |
+| `image.digest: sha256:...` | `ghcr.io/johnnycube/stellwerk@sha256:...` |
+| both | `ghcr.io/johnnycube/stellwerk:0.1.3@sha256:...` |
+
+Image tags have no `v`.

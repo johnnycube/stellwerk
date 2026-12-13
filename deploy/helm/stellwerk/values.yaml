@@ -1,6 +1,9 @@
+# The image is repository[:tag][@digest]. Without a tag and a digest it is the
+# release this chart belongs to.
 image:
   repository: ghcr.io/johnnycube/stellwerk
-  tag: "@sha256:aac0f80ddf4e9413de82690464405550684a14934a417237dc9756c5c7316d79"            # default: the chart's appVersion
+  tag: ""             # image tags have no v: 0.1.3
+  digest: ""          # sha256:..., alone or next to a tag
   pullPolicy: IfNotPresent
 
 # The stellwerk configuration without secrets, as YAML. It goes into a

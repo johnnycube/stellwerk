@@ -13,6 +13,12 @@
   "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
   "packageRules": [
     {
+      "description": "The chart takes the image of its own release. A digest pinned here goes into every install",
+      "matchManagers": ["helm-values"],
+      "matchPackageNames": ["ghcr.io/johnnycube/stellwerk"],
+      "enabled": false
+    },
+    {
       "description": "Matrix encryption: one PR, never automerged, the e2e test must pass",
       "matchPackageNames": ["maunium.net/go/mautrix", "go.mau.fi/**"],
       "groupName": "mautrix",

@@ -19,6 +19,22 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if .Values.existingSecret -}}{{ .Values.existingSecret }}{{- else -}}{{ include "stellwerk.fullname" . }}{{- end -}}
 {{- end -}}
 
+{{/* repository[:tag][@digest]. The release workflow pushes image tags without the v of the Git tag. */}}
+{{- define "stellwerk.image" -}}
+{{- $tag := toString (default "" .Values.image.tag) -}}
+{{- $digest := default "" .Values.image.digest -}}
+{{- if and $digest (not (hasPrefix "sha256:" $digest)) -}}
+{{- fail (printf "image.digest must start with sha256:, got %q" $digest) -}}
+{{- end -}}
+{{- if or (hasPrefix "@" $tag) (and $digest (contains "@" $tag)) -}}
+{{- fail (printf "image.tag is %q: put the digest into image.digest" $tag) -}}
+{{- end -}}
+{{- if not (or $tag $digest) -}}{{- $tag = trimPrefix "v" .Chart.AppVersion -}}{{- end -}}
+{{- .Values.image.repository -}}
+{{- with $tag -}}:{{ . }}{{- end -}}
+{{- with $digest -}}@{{ . }}{{- end -}}
+{{- end -}}
+
 {{/* The config as stellwerk sees it: the user's config plus what the chart decides. */}}
 {{- define "stellwerk.config" -}}
 {{- $c := deepCopy .Values.config -}}

@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Helm chart: the default image is the one of the release. Chart 0.1.3 asked for the tag `v0.1.3`, which does not exist. The new value `image.digest` pins a digest, alone or next to `image.tag`.
 - A new volume for `/data` belongs to the user stellwerk runs as, so the container starts with it.
 - `deploy/docker-compose.yaml` starts as shipped, with the configuration in `deploy/config/stellwerk.yaml` and an ntfy topic as its destination.
 
@@ -20,6 +21,7 @@
 
 - **Redirects**: a 307 or 308 on the same host, such as from `http` to `https`, works as before. A 301, 302 or 303, or another host name, is now a failed delivery or a failed Matrix login. Look for `a redirect to` in the log and configure the final URL. A 301 does not show in `/readyz` or the self ping, see [Operations](docs/operations.md#reliability).
 - **Scripts that read the text of a `502`** find the name of the target in it, not the reason.
+- **Helm chart, image**: a values file that sets `image.tag: 0.1.3` as a workaround can drop it. `0.1.3@sha256:...` in `image.tag` still works.
 - **Compose**: `deploy/docker-compose.yaml` mounts `deploy/config/` in place of `deploy/stellwerk.yaml`. Move your file to `deploy/config/stellwerk.yaml`. The UI listens on `:8081` of the container without a setting of your own, so the file asks for `STELLWERK_UI__PASSWORD` in `.env` and does not start without it.
 - **Volumes that belong to root and have files in them**: `docker run --rm -v <volume>:/data alpine:3 chown -R 65532:65532 /data`. An empty one is fixed by the new image.
 

@@ -30,7 +30,7 @@ FLEETLINT_VERSION   ?= v0.11.1
 # Tools are built with this module's toolchain: golangci-lint refuses code that targets a newer Go than it was built with.
 TOOLCHAIN   := $(shell go env GOVERSION)
 
-.PHONY: help tools fmt lint vet test cover audit bench build dist compose-test check-fast check schema example mutate release tidy clean
+.PHONY: help tools fmt lint vet test cover audit bench build dist chart chart-test compose-test check-fast check schema example mutate release tidy clean
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*##' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -94,6 +94,15 @@ dist: ## a release archive for this machine into dist/ (the release workflow bui
 	go build -tags "$(TAGS)" -trimpath -ldflags="-s -w -X main.version=$$v" -o "dist/$$name/stellwerk" ./cmd/stellwerk
 	cp LICENSE NOTICE README.md CHANGELOG.md stellwerk.example.yaml "dist/$$name/"
 	tar -C dist -czf "dist/$$name.tar.gz" "$$name"
+
+CHART_DIR   ?= dist
+chart: ## package the Helm chart of release V=vX.Y.Z into CHART_DIR, as the release workflow does. The image tags it pushes have no v, so appVersion has none
+	@test -n "$(V)" || { echo "usage: make chart V=vX.Y.Z"; exit 1; }
+	v="$(V:v%=%)"
+	helm package deploy/helm/stellwerk --version "$$v" --app-version "$$v" -d "$(CHART_DIR)"
+
+chart-test: ## the packaged Helm chart: image reference (needs helm, no cluster)
+	go test -tags "$(TAGS) chart" -count=1 ./test/chart
 
 compose-test: ## deploy/docker-compose.yaml as shipped delivers a message (needs docker)
 	scripts/compose-test.sh
