@@ -6,6 +6,8 @@
     "customManagers:makefileVersions",
     "customManagers:githubActionsVersions"
   ],
+  "automerge": true,
+  "platformAutomerge": false,
   "pre-commit": { "enabled": true },
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
@@ -24,17 +26,6 @@
       "groupName": "mautrix",
       "automerge": false,
       "labels": ["matrix"]
-    },
-    {
-      "description": "Small and safe: actions and patch releases",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch", "digest"],
-      "automerge": true
-    },
-    {
-      "matchManagers": ["gomod"],
-      "matchUpdateTypes": ["patch"],
-      "automerge": true
     }
   ],
   "vulnerabilityAlerts": { "enabled": true, "labels": ["security"] }
