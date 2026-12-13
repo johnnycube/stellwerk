@@ -2,5 +2,5 @@
 *.db
 *.db-*
 stellwerk.yaml
-.env
+**/.env
 .dev

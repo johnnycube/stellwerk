@@ -30,7 +30,7 @@ FLEETLINT_VERSION   ?= v0.11.1
 # Tools are built with this module's toolchain: golangci-lint refuses code that targets a newer Go than it was built with.
 TOOLCHAIN   := $(shell go env GOVERSION)
 
-.PHONY: help tools fmt lint vet test cover audit bench build dist check-fast check schema example mutate release tidy clean
+.PHONY: help tools fmt lint vet test cover audit bench build dist compose-test check-fast check schema example mutate release tidy clean
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*##' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -94,6 +94,9 @@ dist: ## a release archive for this machine into dist/ (the release workflow bui
 	go build -tags "$(TAGS)" -trimpath -ldflags="-s -w -X main.version=$$v" -o "dist/$$name/stellwerk" ./cmd/stellwerk
 	cp LICENSE NOTICE README.md CHANGELOG.md stellwerk.example.yaml "dist/$$name/"
 	tar -C dist -czf "dist/$$name.tar.gz" "$$name"
+
+compose-test: ## deploy/docker-compose.yaml as shipped delivers a message (needs docker)
+	scripts/compose-test.sh
 
 mutate: ## mutation testing on the domain core, fail below MUTATE_MIN % efficacy (weekly in CI)
 	gremlins unleash --timeout-coefficient 60 --threshold-efficacy $(MUTATE_MIN) $(MUTATE_PKG)

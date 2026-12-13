@@ -58,3 +58,13 @@ jobs:
           helm template t deploy/helm/stellwerk | ./kubeconform -strict -summary
           helm template t deploy/helm/stellwerk --set ha.replicas=3 --set ha.secret=ci --set serviceMonitor.enabled=true | ./kubeconform -strict -summary -ignore-missing-schemas
           ./kubeconform -strict -summary deploy/kubernetes/stellwerk.yaml
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The image and the Compose file as shipped deliver a message
+        run: make compose-test

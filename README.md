@@ -50,7 +50,7 @@ Around that: a durable spool so nothing accepted gets lost, retries that respect
 | Where | How |
 |---|---|
 | Linux binary | amd64 and arm64 archives on the [releases page](https://github.com/johnnycube/stellwerk/releases) |
-| Container | `ghcr.io/johnnycube/stellwerk`, multi-arch and signed with cosign, see [`deploy/docker-compose.yaml`](deploy/docker-compose.yaml) |
+| Container | `ghcr.io/johnnycube/stellwerk`, multi-arch and signed with cosign. [`deploy/docker-compose.yaml`](deploy/docker-compose.yaml) starts from a clone with an ntfy topic, its first lines say how |
 | Kubernetes | `helm install stellwerk oci://ghcr.io/johnnycube/charts/stellwerk -f values.yaml`, see [the chart](deploy/helm/stellwerk) |
 | From source | `CGO_ENABLED=1 go build -tags goolm -o stellwerk ./cmd/stellwerk` |
 

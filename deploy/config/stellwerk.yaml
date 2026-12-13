@@ -1,0 +1,15 @@
+# What docker-compose.yaml starts with: one source, one ntfy topic. Replace it
+# with your own rules, stellwerk.example.yaml shows what there is.
+# ${TOKEN} and ${TOPIC} come from .env.
+sources:
+  app: { kind: generic, token: "${TOKEN}" }
+targets:
+  push: { type: ntfy, settings: { url: https://ntfy.sh } }
+destinations:
+  phone: { target: push, address: "${TOPIC}" }
+routes:
+  - { name: everything, to: phone }
+delivery:
+  spool: /data/spool.db      # accepted messages survive a restart
+audit:
+  file: /data/audit.jsonl

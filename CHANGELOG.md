@@ -11,10 +11,17 @@
 - stellwerk warns at start when the web UI listens beyond loopback without a password.
 - Lines the Matrix library logs no longer contain the path of a request, nor credentials in the `homeserver` URL.
 
+### Fixed
+
+- A new volume for `/data` belongs to the user stellwerk runs as, so the container starts with it.
+- `deploy/docker-compose.yaml` starts as shipped, with the configuration in `deploy/config/stellwerk.yaml` and an ntfy topic as its destination.
+
 ### Upgrading
 
 - **Redirects**: a 307 or 308 on the same host, such as from `http` to `https`, works as before. A 301, 302 or 303, or another host name, is now a failed delivery or a failed Matrix login. Look for `a redirect to` in the log and configure the final URL. A 301 does not show in `/readyz` or the self ping, see [Operations](docs/operations.md#reliability).
 - **Scripts that read the text of a `502`** find the name of the target in it, not the reason.
+- **Compose**: `deploy/docker-compose.yaml` mounts `deploy/config/` in place of `deploy/stellwerk.yaml`. Move your file to `deploy/config/stellwerk.yaml`. The UI listens on `:8081` of the container without a setting of your own, so the file asks for `STELLWERK_UI__PASSWORD` in `.env` and does not start without it.
+- **Volumes that belong to root and have files in them**: `docker run --rm -v <volume>:/data alpine:3 chown -R 65532:65532 /data`. An empty one is fixed by the new image.
 
 ## [0.1.3] - 2026-11-18
 
