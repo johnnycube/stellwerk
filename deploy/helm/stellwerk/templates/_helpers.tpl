@@ -15,8 +15,19 @@ app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
+{{/* Not the plain fullname: charts up to 0.1.3 wrote a Secret of that name through stringData, and the API server keeps its old keys on an upgrade. */}}
 {{- define "stellwerk.secretName" -}}
-{{- if .Values.existingSecret -}}{{ .Values.existingSecret }}{{- else -}}{{ include "stellwerk.fullname" . }}{{- end -}}
+{{- if eq (toString .Values.existingSecret) (printf "%s-secrets" (include "stellwerk.fullname" .)) -}}{{- fail (printf "existingSecret: %s is the name of the chart's own Secret, which Helm creates and deletes. Give yours another name" .Values.existingSecret) -}}{{- end -}}
+{{- if .Values.existingSecret -}}{{ .Values.existingSecret }}{{- else -}}{{ include "stellwerk.fullname" . }}-secrets{{- end -}}
+{{- end -}}
+
+{{/* A secret value as Base64. list "name in the values" value. Numbers are refused because Helm rewrites them: 12345678 becomes 1.2345678e+07. */}}
+{{- define "stellwerk.secretValue" -}}
+{{- $name := index . 0 -}}{{- $value := index . 1 -}}
+{{- if kindIs "invalid" $value -}}{{- $value = "" -}}{{- end -}}
+{{- if not (kindIs "string" $value) -}}{{- fail (printf "%s is no text: write one key per path, such as sources.app.token, with the value in quotes (--set-string on the command line)" $name) -}}{{- end -}}
+{{- if not (trim $value) -}}{{- fail (printf "%s is empty: set a value, or remove the key" $name) -}}{{- end -}}
+{{- b64enc $value -}}
 {{- end -}}
 
 {{/* repository[:tag][@digest]. The release workflow pushes image tags without the v of the Git tag. */}}
@@ -35,9 +46,24 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- with $digest -}}@{{ . }}{{- end -}}
 {{- end -}}
 
+{{/* Removes what is null from a map, at any depth. Values files set something to null to drop an example older charts had in their defaults. */}}
+{{- define "stellwerk.dropNull" -}}
+{{- range $k, $v := . -}}
+{{- if kindIs "invalid" $v -}}{{- $_ := unset $ $k -}}
+{{- else if kindIs "map" $v -}}{{- include "stellwerk.dropNull" $v -}}
+{{- else if kindIs "slice" $v -}}
+{{- range $v -}}{{- if kindIs "map" . -}}{{- include "stellwerk.dropNull" . -}}{{- end -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{/* The config as stellwerk sees it: the user's config plus what the chart decides. */}}
 {{- define "stellwerk.config" -}}
-{{- $c := deepCopy .Values.config -}}
+{{- $c := deepCopy (default (dict) .Values.config) -}}
+{{- include "stellwerk.dropNull" $c -}}
+{{- if not (or $c.sources $c.targets $c.routes) -}}
+{{- fail "config is empty: set sources, targets, destinations and routes, values.yaml has an example" -}}
+{{- end -}}
 {{- $_ := set $c "listen" ":8080" -}}
 {{- $ui := dict "listen" (ternary ":8081" "" .Values.ui.enabled) -}}
 {{- $_ := set $c "ui" (merge $ui (default (dict) $c.ui)) -}}

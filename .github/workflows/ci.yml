@@ -46,8 +46,8 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: helm lint deploy/helm/stellwerk
-      - name: Chart as released
+      - run: helm lint deploy/helm/stellwerk -f test/chart/values.yaml
+      - name: Chart as released, with its defaults and with a config of one's own
         run: make chart-test
       - name: kubeconform, pinned and checksum-verified
         env:
@@ -60,8 +60,9 @@ jobs:
           tar xzf kubeconform-linux-amd64.tar.gz kubeconform
       - name: Render and validate against the Kubernetes schemas
         run: |
-          helm template t deploy/helm/stellwerk | ./kubeconform -strict -summary
-          helm template t deploy/helm/stellwerk --set ha.replicas=3 --set ha.secret=ci --set serviceMonitor.enabled=true | ./kubeconform -strict -summary -ignore-missing-schemas
+          set -o pipefail
+          helm template t deploy/helm/stellwerk -f test/chart/values.yaml | ./kubeconform -strict -summary
+          helm template t deploy/helm/stellwerk -f test/chart/values.yaml --set ha.replicas=3 --set ha.secret=ci --set serviceMonitor.enabled=true | ./kubeconform -strict -summary -ignore-missing-schemas
           ./kubeconform -strict -summary deploy/kubernetes/stellwerk.yaml
 
   compose:

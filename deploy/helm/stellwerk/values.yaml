@@ -8,29 +8,35 @@ image:
 
 # The stellwerk configuration without secrets, as YAML. It goes into a
 # ConfigMap. Secrets go into the Secret below and are merged over it.
-config:
-  sources:
-    alertmanager: { kind: alertmanager }
-  targets:
-    matrix:
-      type: matrix
-      settings:
-        homeserver: https://matrix.example.org
-        allowed_inviters: ["@me:example.org"]
-      accounts:
-        alerts: { user_id: "@stellwerk:example.org", commands: true }
-  destinations:
-    alerts: { target: matrix, account: alerts, address: "!aaaa:example.org" }
-  routes:
-    - { name: everything, to: alerts }
-  heartbeats:
-    - { name: watchdog, source: alertmanager, labels: { alertname: Watchdog }, timeout: 10m, to: alerts }
+#
+# Required. It is empty because Helm merges maps: an example here would end up
+# in the configuration of everybody.
+#
+# config:
+#   sources:
+#     alertmanager: { kind: alertmanager }
+#   targets:
+#     matrix:
+#       type: matrix
+#       settings:
+#         homeserver: https://matrix.example.org
+#         allowed_inviters: ["@me:example.org"]
+#       accounts:
+#         alerts: { user_id: "@stellwerk:example.org", commands: true }
+#   destinations:
+#     alerts: { target: matrix, account: alerts, address: "!aaaa:example.org" }
+#   routes:
+#     - { name: everything, to: alerts }
+#   heartbeats:
+#     - { name: watchdog, source: alertmanager, labels: { alertname: Watchdog }, timeout: 10m, to: alerts }
+config: {}
 
 # Secret values, one key per config path, e.g.
 #   sources.alertmanager.token: ...
 #   targets.matrix.accounts.alerts.password: ...
-# Leave empty and set existingSecret to use a Secret you manage
-# (External Secrets, Sealed Secrets, SOPS).
+# Every value is a text with something in it. Leave the map empty and set
+# existingSecret to use a Secret you manage
+# (External Secrets, Sealed Secrets, SOPS). <name>-secrets is the chart's own.
 secrets: {}
 existingSecret: ""
 

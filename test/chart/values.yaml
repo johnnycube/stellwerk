@@ -1,5 +1,5 @@
 # The smallest configuration, for everything that renders the chart without a
-# user: the release check and the tests.
+# user: helm lint, kubeconform, the release check and the tests.
 config:
   sources: { app: { kind: generic } }
   targets: { push: { type: ntfy, settings: { url: "http://ntfy.example.org" } } }

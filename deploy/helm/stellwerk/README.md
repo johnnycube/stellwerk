@@ -11,6 +11,11 @@ addresses, the data volume, the spool and audit file, JSON logs, node IDs
 from the pod names, the HA peer list when `ha.replicas` is above 1, and a
 reload when the ConfigMap or Secret changes.
 
+`config` is empty by default and has to be set, so nothing but your own
+entries is in it. The chart refuses a value in `secrets` that is empty or no
+text. It writes them into the Secret `<name>-secrets`. Helm creates and deletes
+that one, so a Secret of your own for `existingSecret` needs another name.
+
 ```yaml
 # my-values.yaml
 config:

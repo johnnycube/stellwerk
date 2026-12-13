@@ -101,7 +101,7 @@ chart: ## package the Helm chart of release V=vX.Y.Z into CHART_DIR, as the rele
 	v="$(V:v%=%)"
 	helm package deploy/helm/stellwerk --version "$$v" --app-version "$$v" -d "$(CHART_DIR)"
 
-chart-test: ## the packaged Helm chart: image reference (needs helm, no cluster)
+chart-test: ## the packaged Helm chart: image reference, own config (needs helm, no cluster)
 	go test -tags "$(TAGS) chart" -count=1 ./test/chart
 
 compose-test: ## deploy/docker-compose.yaml as shipped delivers a message (needs docker)

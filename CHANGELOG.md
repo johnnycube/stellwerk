@@ -9,11 +9,14 @@
 - `-print-config` also hides path, query and user info of URLs, the values under `headers` except for format headers such as `Accept` and `Content-Type`, and the `address` of `ntfy` and `webhook` destinations. It writes out YAML anchors, which could end in `unknown anchor`, and leaves out comments.
 - `ntfy`, `webhook`, Matrix, cluster peers and `stellwerk send` follow a redirect only if it is a `307` or `308` to the same host name and not from `https` to `http`. Any other one is a failure. After a 301, 302 or 303 a message was lost and counted as delivered, and a 307 or 308 took it to another host together with its credentials. The self ping follows redirects as before, without telling the new host the address it came from.
 - stellwerk warns at start when the web UI listens beyond loopback without a password.
+- Helm chart: an empty value in `secrets` is refused by name. It used to become an empty token or password.
 - Lines the Matrix library logs no longer contain the path of a request, nor credentials in the `homeserver` URL.
 
 ### Fixed
 
 - Helm chart: the default image is the one of the release. Chart 0.1.3 asked for the tag `v0.1.3`, which does not exist. The new value `image.digest` pins a digest, alone or next to `image.tag`.
+- Helm chart: the default `config` is empty. Helm merged its example into every configuration, and stellwerk did not start without a Matrix account. An install without a `config` stops with a message.
+- Helm chart: a key removed from `secrets` is removed from the Secret. It used to stay, and stellwerk did not start with the token of a source that was gone. The Secret is now called `<name>-secrets`, because the old one would keep such keys for good.
 - A new volume for `/data` belongs to the user stellwerk runs as, so the container starts with it.
 - `deploy/docker-compose.yaml` starts as shipped, with the configuration in `deploy/config/stellwerk.yaml` and an ntfy topic as its destination.
 
@@ -21,6 +24,8 @@
 
 - **Redirects**: a 307 or 308 on the same host, such as from `http` to `https`, works as before. A 301, 302 or 303, or another host name, is now a failed delivery or a failed Matrix login. Look for `a redirect to` in the log and configure the final URL. A 301 does not show in `/readyz` or the self ping, see [Operations](docs/operations.md#reliability).
 - **Scripts that read the text of a `502`** find the name of the target in it, not the reason.
+- **Helm chart, `config`**: write down everything you use. If your values relied on the example, these parts are gone: the source `alertmanager`, the target `matrix`, the destination `alerts`, the route `everything` and the heartbeat `watchdog`. The heartbeat was part of every release that set no `heartbeats` of its own. `helm get values --all` shows what a release uses. Entries set to `null` to get rid of the example do no harm and can go. `helm upgrade --reuse-values` keeps the old defaults, use `--reset-then-reuse-values`.
+- **Helm chart, `secrets`**: the Secret gets a new name, and Helm deletes the one called like the release. Adjust what refers to it by name, and add keys you put there by hand to `secrets`. Remove empty values, such as a `recovery_key` that is still to come, and put numbers in quotes. `existingSecret` is not affected, unless it names a Secret called `<name>-secrets`: the chart refuses that, give yours another name.
 - **Helm chart, image**: a values file that sets `image.tag: 0.1.3` as a workaround can drop it. `0.1.3@sha256:...` in `image.tag` still works.
 - **Compose**: `deploy/docker-compose.yaml` mounts `deploy/config/` in place of `deploy/stellwerk.yaml`. Move your file to `deploy/config/stellwerk.yaml`. The UI listens on `:8081` of the container without a setting of your own, so the file asks for `STELLWERK_UI__PASSWORD` in `.env` and does not start without it.
 - **Volumes that belong to root and have files in them**: `docker run --rm -v <volume>:/data alpine:3 chown -R 65532:65532 /data`. An empty one is fixed by the new image.
