@@ -51,7 +51,7 @@ Every key can come from three layers. Each layer overrides the one before, so a 
 - Unknown keys inside a known section are errors. Variables whose first part is no config key are ignored with a warning that suggests the right spelling. Kubernetes service links (`STELLWERK_SERVICE_HOST`, `STELLWERK_PORT...`) are ignored silently.
 - `stellwerk -print-config` shows the merged result with secrets redacted: passwords, tokens and keys, values under `headers` except for format headers such as `Accept` and `Content-Type`, all of a URL but its scheme and host, and the `address` of `ntfy` and `webhook` destinations. Read it before you post it anyway, secrets can hide in rules and templates.
 
-On Kubernetes, see [`deploy/kubernetes/stellwerk.yaml`](../deploy/kubernetes/stellwerk.yaml): a ConfigMap for rules, a Secret for values, a StatefulSet whose pod names become node IDs, a volume per pod for the Matrix keys, and a drained shutdown within `terminationGracePeriodSeconds`.
+On Kubernetes, see [`deploy/kubernetes/stellwerk.yaml`](../deploy/kubernetes/stellwerk.yaml): a ConfigMap for rules, a Secret for values, a StatefulSet whose pod names become node IDs, a volume per pod for the Matrix keys, and a drained shutdown within `terminationGracePeriodSeconds`. The [Helm chart](../deploy/helm/stellwerk) has the same. In both the UI listens inside the pod only, reach it with `kubectl port-forward`.
 
 ## Targets and accounts
 

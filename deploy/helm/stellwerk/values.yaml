@@ -62,8 +62,19 @@ service:
   type: ClusterIP
   port: 8080
 
+# The dataflow UI shows every message of the audit log, sends them again and
+# silences alerts. Without a password it must not be open to the cluster.
 ui:
-  enabled: true       # served on port 8081, reach it with kubectl port-forward
+  # Port 8081 on the loopback address of the pod. Nothing but
+  # kubectl port-forward reaches it.
+  enabled: true
+  # true: a port of the pod and of the Service, for an Ingress, a Gateway or
+  # other pods. The chart refuses that unless ui.password is in secrets, or
+  # protectedBy says what else protects it. A password in config does not count.
+  expose: false
+  # What protects the exposed UI if the chart sees no password, in your own
+  # words: "ui.password in existingSecret", "oauth2-proxy in front of it".
+  protectedBy: ""
 
 metrics:
   enabled: true       # port 9090, with prometheus.io annotations

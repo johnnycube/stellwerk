@@ -4,7 +4,13 @@ Senders post to:
   http://{{ include "stellwerk.fullname" . }}.{{ .Release.Namespace }}:{{ .Values.service.port }}/in/<source>
 {{- if .Values.ui.enabled }}
 
-Dataflow UI and audit log:
+{{ if include "stellwerk.uiExposed" . -}}
+Dataflow UI and audit log, open to the cluster on port 8081 of the Service,
+protected by {{ .Values.ui.protectedBy | default "ui.password" }}:
+{{- else -}}
+Dataflow UI and audit log. The UI listens inside the pod only, ui.expose opens
+it to the cluster:
+{{- end }}
   kubectl -n {{ .Release.Namespace }} port-forward {{ include "stellwerk.fullname" . }}-0 8081
   open http://127.0.0.1:8081
 {{- end }}

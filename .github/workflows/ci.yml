@@ -62,7 +62,7 @@ jobs:
         run: |
           set -o pipefail
           helm template t deploy/helm/stellwerk -f test/chart/values.yaml | ./kubeconform -strict -summary
-          helm template t deploy/helm/stellwerk -f test/chart/values.yaml --set ha.replicas=3 --set ha.secret=ci --set serviceMonitor.enabled=true | ./kubeconform -strict -summary -ignore-missing-schemas
+          helm template t deploy/helm/stellwerk -f test/chart/values.yaml --set ha.replicas=3 --set ha.secret=ci --set serviceMonitor.enabled=true --set ui.expose=true --set-string "secrets.ui\.password=ci" | ./kubeconform -strict -summary -ignore-missing-schemas
           ./kubeconform -strict -summary deploy/kubernetes/stellwerk.yaml
 
   compose:

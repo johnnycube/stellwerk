@@ -47,3 +47,29 @@ secrets:
 | both | `ghcr.io/johnnycube/stellwerk:0.1.3@sha256:...` |
 
 Image tags have no `v`.
+
+## Web UI
+
+The UI shows every message, sends them again and silences alerts. By default
+it listens on the loopback address of the pod, and only
+`kubectl port-forward stellwerk-0 8081` reaches it.
+
+`ui.expose: true` makes it port 8081 of the pod and the Service, for an
+Ingress or a Gateway. The chart refuses that without protection:
+
+```yaml
+ui:
+  expose: true
+secrets:
+  ui.password: change-me
+```
+
+With `existingSecret`, or a proxy that does the login, the chart sees no
+password. The same goes for a password in `config`, which can be an empty
+`${VAR}`. Say what protects the UI:
+
+```yaml
+ui:
+  expose: true
+  protectedBy: ui.password in existingSecret
+```

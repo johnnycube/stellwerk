@@ -54,10 +54,13 @@ type object struct {
 	Metadata struct{ Name string }
 	Data     map[string]string
 	Spec     struct {
+		Type     string
+		Ports    []port
 		Template struct {
 			Spec struct {
 				Containers []struct {
 					Image string
+					Ports []port
 				}
 				Volumes []struct {
 					Secret struct {
@@ -67,6 +70,21 @@ type object struct {
 			}
 		}
 	}
+}
+
+type port struct {
+	Name       string
+	Port       int
+	TargetPort any `yaml:"targetPort"`
+}
+
+func has(ports []port, name string) bool {
+	for _, p := range ports {
+		if p.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // render returns the objects of the chart by kind and name, or helm's error.
@@ -347,5 +365,57 @@ func TestOwnConfigWithoutMatrixDelivers(t *testing.T) {
 				t.Errorf("delivered %q", b)
 			}
 		})
+	}
+}
+
+// The UI shows every message, can send them again and can silence alerts.
+func TestUIIsNotOpenToTheCluster(t *testing.T) {
+	tgz := chart(t)
+	password := strings.Replace(ownConfig, "secrets: { ", "secrets: { ui.password: pw, ", 1)
+	for name, c := range map[string]struct {
+		values, listen string
+		exposed        bool
+	}{
+		"default":                  {ownConfig, "127.0.0.1:8081", false},
+		"password without expose":  {password, "127.0.0.1:8081", false},
+		"switched off":             {ownConfig + "ui: { enabled: false }", "", false},
+		"exposed with a password":  {password + "ui: { expose: true }", ":8081", true},
+		"exposed behind a proxy":   {ownConfig + "ui: { expose: true, protectedBy: oauth2-proxy }", ":8081", true},
+		"off wins over listen":     {strings.Replace(ownConfig, "config:\n", "config:\n  ui: { listen: ':8081' }\n", 1) + "ui: { enabled: false }", "", false},
+		"off wins over expose":     {ownConfig + "ui: { enabled: false, expose: true }", "", false},
+		"own listen does not open": {strings.Replace(ownConfig, "config:\n", "config:\n  ui: { listen: ':8081' }\n", 1), "127.0.0.1:8081", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			objects := mustRender(t, tgz, c.values)
+			var cfg struct{ UI struct{ Listen string } }
+			if err := yaml.Unmarshal([]byte(objects["ConfigMap/stellwerk"].Data["stellwerk.yaml"]), &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if cfg.UI.Listen != c.listen {
+				t.Errorf("the UI listens on %q, want %q", cfg.UI.Listen, c.listen)
+			}
+			container := objects["StatefulSet/stellwerk"].Spec.Template.Spec.Containers[0]
+			if has(objects["Service/stellwerk"].Spec.Ports, "ui") != c.exposed || has(container.Ports, "ui") != c.exposed {
+				t.Errorf("ports of the Service %v, of the container %v, want exposed=%v", objects["Service/stellwerk"].Spec.Ports, container.Ports, c.exposed)
+			}
+		})
+	}
+	for _, values := range []string{
+		ownConfig + "ui: { expose: true }",
+		// "${VAR}" is empty when VAR is not set, and the chart cannot see that.
+		strings.Replace(ownConfig, "config:\n", "config:\n  ui: { password: '${UI_PASSWORD}' }\n", 1) + "ui: { expose: true }",
+		ownConfig + "existingSecret: mine\nui: { expose: true }",
+	} {
+		if _, errs := render(t, tgz, values); !strings.Contains(errs, "ui.password") || !strings.Contains(errs, "ui.protectedBy") {
+			t.Errorf("an open UI must be refused with the two ways out: %q", errs)
+		}
+	}
+	// An empty value in secrets would win over the password in config.
+	for _, empty := range []string{"null", `""`} {
+		values := strings.Replace(password, "pw", empty, 1)
+		values = strings.Replace(values, "config:\n", "config:\n  ui: { password: pw }\n", 1) + "ui: { expose: true }"
+		if _, errs := render(t, tgz, values); !strings.Contains(errs, "ui.password") {
+			t.Errorf("an empty password must be refused: %q", errs)
+		}
 	}
 }

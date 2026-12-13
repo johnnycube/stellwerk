@@ -43,8 +43,11 @@ data:
       - { name: catch-all, to: misc }
     heartbeats:
       - { name: watchdog, source: alertmanager, labels: { alertname: Watchdog }, timeout: 10m, to: critical }
+    # Reach the UI with: kubectl port-forward stellwerk-0 8081
+    # It shows every message and can silence alerts. Before you set ":8081" to
+    # open it to the cluster, put ui.password into the Secret.
     ui:
-      listen: ":8081"
+      listen: "127.0.0.1:8081"
     metrics:
       listen: ":9090"
     delivery:
@@ -109,7 +112,6 @@ spec:
               value: 30s
           ports:
             - { name: ingest, containerPort: 8080 }
-            - { name: ui, containerPort: 8081 }
             - { name: metrics, containerPort: 9090 }
           readinessProbe:
             httpGet: { path: /readyz, port: ingest }

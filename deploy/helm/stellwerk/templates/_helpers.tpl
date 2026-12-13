@@ -57,6 +57,18 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end -}}
 
+{{/* "true" if the UI is a port of the pod and the Service. Fails without protection. A password in config does not count: "${VAR}" may be empty, which nobody sees here. */}}
+{{- define "stellwerk.uiExposed" -}}
+{{- if and .Values.ui.enabled .Values.ui.expose -}}
+{{- $password := get (default (dict) .Values.secrets) "ui.password" -}}
+{{- if .Values.existingSecret -}}{{- $password = "" -}}{{- end -}}
+{{- if not (or $password .Values.ui.protectedBy) -}}
+{{- fail "ui.expose opens the web UI to the whole cluster: set ui.password in secrets, or say in ui.protectedBy what protects it (a ui.password in existingSecret, a proxy with a login)" -}}
+{{- end -}}
+true
+{{- end -}}
+{{- end -}}
+
 {{/* The config as stellwerk sees it: the user's config plus what the chart decides. */}}
 {{- define "stellwerk.config" -}}
 {{- $c := deepCopy (default (dict) .Values.config) -}}
@@ -65,8 +77,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- fail "config is empty: set sources, targets, destinations and routes, values.yaml has an example" -}}
 {{- end -}}
 {{- $_ := set $c "listen" ":8080" -}}
-{{- $ui := dict "listen" (ternary ":8081" "" .Values.ui.enabled) -}}
-{{- $_ := set $c "ui" (merge $ui (default (dict) $c.ui)) -}}
+{{- $listen := "" -}}
+{{- if include "stellwerk.uiExposed" . -}}{{- $listen = ":8081" -}}{{- else if .Values.ui.enabled -}}{{- $listen = "127.0.0.1:8081" -}}{{- end -}}
+{{- $_ := set $c "ui" (set (default (dict) $c.ui) "listen" $listen) -}}
 {{- if .Values.metrics.enabled -}}{{- $_ := set $c "metrics" (dict "listen" ":9090") -}}{{- end -}}
 {{- $_ := set $c "log" (dict "format" .Values.log.format "level" .Values.log.level) -}}
 {{- $delivery := default (dict) $c.delivery -}}
