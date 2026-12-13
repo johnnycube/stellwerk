@@ -21,6 +21,7 @@ import (
 	"github.com/johnnycube/stellwerk/internal/adapters/out/target"
 	"github.com/johnnycube/stellwerk/internal/core/domain"
 	"github.com/johnnycube/stellwerk/internal/core/ports"
+	"github.com/johnnycube/stellwerk/internal/httpclient"
 	"github.com/johnnycube/stellwerk/internal/redact"
 	_ "github.com/mattn/go-sqlite3" // database/sql driver for the crypto store
 	"go.yaml.in/yaml/v4"
@@ -101,6 +102,7 @@ func New(ctx context.Context, cfg Settings, log *slog.Logger, commands target.Co
 	if err != nil {
 		return nil, err
 	}
+	client.Client.CheckRedirect = httpclient.CheckRedirect
 	client.Log = libraryLog(os.Stderr, cfg)
 
 	ch, err := initCrypto(ctx, client, cfg)
@@ -150,7 +152,7 @@ func initCrypto(ctx context.Context, client *mautrix.Client, cfg Settings) (*cry
 		InitialDeviceDisplayName: cfg.DeviceName,
 	}
 	if err := ch.Init(ctx); err != nil {
-		return nil, fmt.Errorf("crypto init / login: %w", err)
+		return nil, fmt.Errorf("crypto init / login: %w", redirected(err))
 	}
 	return ch, nil
 }
@@ -267,7 +269,7 @@ func (m *Matrix) Send(ctx context.Context, roomID string, msg domain.Message) er
 func classify(err error) error {
 	var he mautrix.HTTPError
 	if err == nil || !errors.As(err, &he) || he.RespError == nil {
-		return err
+		return redirected(err)
 	}
 	switch he.RespError.ErrCode {
 	case "M_LIMIT_EXCEEDED":
@@ -277,6 +279,16 @@ func classify(err error) error {
 		return ports.Permanent(err) // not in the room, room gone, logged out: retrying does not help
 	}
 	return err
+}
+
+// redirected explains the answer of a homeserver that has moved. mautrix says
+// only "HTTP 301".
+func redirected(err error) error {
+	var he mautrix.HTTPError
+	if !errors.As(err, &he) || he.Response == nil || he.Response.StatusCode/100 != 3 {
+		return err
+	}
+	return fmt.Errorf("the homeserver answered %s: %w", httpclient.Status(he.Response), err)
 }
 
 // Expect implements ports.Receiver: wait for a message containing marker in

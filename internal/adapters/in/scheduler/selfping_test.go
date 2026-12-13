@@ -77,3 +77,26 @@ func TestSelfPingLogsNoAddress(t *testing.T) {
 		}
 	}
 }
+
+// The outside service may move its address. A ping has no content that could
+// get lost, but the address it left is nobody else's business.
+func TestSelfPingFollowsRedirects(t *testing.T) {
+	var log bytes.Buffer
+	pings := make(chan string, 9)
+	final := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { pings <- r.URL.Path + " " + r.Referer() }))
+	defer final.Close()
+	srv := httptest.NewServer(http.RedirectHandler(strings.Replace(final.URL, "127.0.0.1", "localhost", 1)+"/moved", http.StatusMovedPermanently))
+	defer srv.Close()
+	p := &SelfPing{URL: srv.URL + "/s3cr3t", Every: time.Hour, Health: func() (bool, string) { return true, "" }, Log: slog.New(slog.NewTextHandler(&log, nil))}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	p.Run(ctx)
+	select {
+	case got := <-pings:
+		if got != "/moved " || log.Len() > 0 {
+			t.Errorf("ping and referer: %q, log: %s", got, log.String())
+		}
+	default:
+		t.Errorf("no ping, log: %s", log.String())
+	}
+}

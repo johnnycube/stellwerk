@@ -40,7 +40,7 @@ Driven ports: `Sender`, `Receiver`, `Outbox`, `SilenceStore`, `Coordinator`, `Au
 - `internal/adapters/out`: targets, spool, audit, coordination (local, peers), stats, metrics.
 - `internal/adapters/engine`: expression engines (CEL) and their contract suite.
 - `internal/config`: reads YAML and maps it to `domain.Spec`.
-- `internal/redact`: cuts secrets out of errors and `-print-config`.
+- `internal/httpclient`: the HTTP clients, which refuse redirects that lose a message or take its credentials elsewhere. `internal/redact`: cuts secrets out of errors and `-print-config`.
 - `internal/bootstrap`: the composition root, the only package that knows every adapter.
 - `internal/archtest`: fails the build if the dependency rule breaks, if a driving adapter imports use case implementations instead of ports, or if a driving port has no use case.
 

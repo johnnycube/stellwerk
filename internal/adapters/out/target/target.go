@@ -23,6 +23,7 @@ import (
 
 	"github.com/johnnycube/stellwerk/internal/core/domain"
 	"github.com/johnnycube/stellwerk/internal/core/ports"
+	"github.com/johnnycube/stellwerk/internal/httpclient"
 	"github.com/johnnycube/stellwerk/internal/redact"
 	"go.yaml.in/yaml/v4"
 )
@@ -177,15 +178,20 @@ func Title(md string) string {
 // StatusError turns a non-2xx HTTP response into an error the core can act
 // on: 429 carries Retry-After, 408, 425 and 5xx are worth retrying, every
 // other 4xx is permanent (wrong URL, token or payload will not fix itself).
+// A permanent redirect is permanent too, a temporary one is worth retrying.
 // It reads up to 300 bytes of the body for the message.
 func StatusError(prefix string, resp *http.Response) error {
-	a := &answer{fixed: prefix + " answered ", text: resp.Status}
+	a := &answer{fixed: prefix + " answered ", text: httpclient.Status(resp)}
 	if code := strconv.Itoa(resp.StatusCode); strings.HasPrefix(a.text, code) {
 		a.fixed, a.text = a.fixed+code, a.text[len(code):]
 	}
-	a.text += ": " + excerpt(resp.Body, 300)
+	if resp.StatusCode/100 != 3 {
+		a.text += ": " + excerpt(resp.Body, 300)
+	}
 	var err error = a
 	switch c := resp.StatusCode; {
+	case c == http.StatusMovedPermanently || c == http.StatusPermanentRedirect:
+		return ports.Permanent(err)
 	case c == http.StatusTooManyRequests:
 		return ports.RetryAfter(err, ParseRetryAfter(resp.Header.Get("Retry-After"), time.Now()))
 	case c == http.StatusRequestTimeout || c == http.StatusTooEarly || c >= 500:

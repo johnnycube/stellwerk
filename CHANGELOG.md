@@ -7,10 +7,12 @@
 - The answer to a sender whose message could not be delivered names the configured target only: `delivery failed: push`. It used to contain the error, and with it the URL of a webhook, an ntfy topic, or what the target answered. The log and the audit log have the reason.
 - Errors in the log, the audit log, the UI and the self ping no longer contain URLs, tokens, passwords, header values or the topics and paths of `ntfy` and `webhook` destinations, also when the target repeats them in its answer.
 - `-print-config` also hides path, query and user info of URLs, the values under `headers` except for format headers such as `Accept` and `Content-Type`, and the `address` of `ntfy` and `webhook` destinations. It writes out YAML anchors, which could end in `unknown anchor`, and leaves out comments.
+- `ntfy`, `webhook`, Matrix, cluster peers and `stellwerk send` follow a redirect only if it is a `307` or `308` to the same host name and not from `https` to `http`. Any other one is a failure. After a 301, 302 or 303 a message was lost and counted as delivered, and a 307 or 308 took it to another host together with its credentials. The self ping follows redirects as before, without telling the new host the address it came from.
 - Lines the Matrix library logs no longer contain the path of a request, nor credentials in the `homeserver` URL.
 
 ### Upgrading
 
+- **Redirects**: a 307 or 308 on the same host, such as from `http` to `https`, works as before. A 301, 302 or 303, or another host name, is now a failed delivery or a failed Matrix login. Look for `a redirect to` in the log and configure the final URL. A 301 does not show in `/readyz` or the self ping, see [Operations](docs/operations.md#reliability).
 - **Scripts that read the text of a `502`** find the name of the target in it, not the reason.
 
 ## [0.1.3] - 2026-11-18

@@ -27,6 +27,7 @@ import (
 
 	"github.com/johnnycube/stellwerk/internal/adapters/out/coordination/memstate"
 	"github.com/johnnycube/stellwerk/internal/core/ports"
+	"github.com/johnnycube/stellwerk/internal/httpclient"
 	"github.com/johnnycube/stellwerk/internal/redact"
 )
 
@@ -64,7 +65,7 @@ func New(cfg Settings, log *slog.Logger) *Peers {
 	nodeID := cfg.NodeID
 	p := &Peers{
 		id: nodeID, secret: cfg.Secret, interval: cfg.Interval, st: memstate.New(),
-		client: &http.Client{Timeout: cfg.Interval}, log: log.With("component", "cluster"),
+		client: httpclient.New(cfg.Interval), log: log.With("component", "cluster"),
 	}
 	for _, c := range cfg.Peers {
 		if c.ID != nodeID {
@@ -212,7 +213,7 @@ func (p *Peers) fetchState(ctx context.Context, pe *peer) (stateMsg, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return st, fmt.Errorf("state: %s", resp.Status)
+		return st, fmt.Errorf("state: %s", httpclient.Status(resp))
 	}
 	return st, json.NewDecoder(resp.Body).Decode(&st)
 }

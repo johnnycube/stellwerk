@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/johnnycube/stellwerk/internal/httpclient"
 	"github.com/johnnycube/stellwerk/internal/redact"
 )
 
@@ -29,7 +30,7 @@ type SelfPing struct {
 
 func (p *SelfPing) Run(ctx context.Context) {
 	if p.Client == nil {
-		p.Client = &http.Client{Timeout: 10 * time.Second}
+		p.Client = &http.Client{Timeout: 10 * time.Second, CheckRedirect: httpclient.FollowRedirect}
 	}
 	p.ping(ctx)
 	t := time.NewTicker(p.Every)

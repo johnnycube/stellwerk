@@ -221,6 +221,34 @@ func TestTheErrorStaysReadable(t *testing.T) {
 	}
 }
 
+// 307 and 308 keep method and body, so nothing is lost on the same host. The
+// credentials in the URL go along.
+func TestRedirectOnTheSameHostIsFollowed(t *testing.T) {
+	for _, code := range []int{307, 308} {
+		for _, typ := range []string{"webhook", "ntfy"} {
+			t.Run(fmt.Sprint(typ, " ", code), func(t *testing.T) {
+				var mu sync.Mutex
+				got := ""
+				final := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+					b, _ := io.ReadAll(r.Body)
+					mu.Lock()
+					got = r.Method + " " + r.Header.Get("Authorization") + " " + string(b)
+					mu.Unlock()
+				}))
+				defer final.Close()
+				srv := httptest.NewServer(http.RedirectHandler(final.URL+"/new", code))
+				defer srv.Close()
+				o := deliverOnce(t, typ, fmt.Sprintf("{ url: %q }", strings.Replace(srv.URL, "http://", "http://bot:pw@", 1)), "/topic")
+				mu.Lock()
+				defer mu.Unlock()
+				if o.code != http.StatusOK || !strings.HasPrefix(got, "POST Basic Ym90OnB3 ") || !strings.Contains(got, "hello") {
+					t.Errorf("answer %d %s, arrived: %s\n%s", o.code, o.reply, got, o.log)
+				}
+			})
+		}
+	}
+}
+
 // A mail server may repeat what it did not like, credentials included.
 func TestFailedMailKeepsThePasswordToItself(t *testing.T) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -256,5 +284,43 @@ func TestFailedMailKeepsThePasswordToItself(t *testing.T) {
 	}
 	if !strings.Contains(o.log, "535") {
 		t.Errorf("the log must keep the reason:\n%s", o.log)
+	}
+}
+
+// A followed redirect turns the POST into a GET without a body: the message
+// is lost and looks delivered. With 307 and 308 the message and its
+// credentials go wherever the answer says, so that counts for another host.
+func TestRedirectIsAFailedDelivery(t *testing.T) {
+	var mu sync.Mutex
+	hits := 0
+	final := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { mu.Lock(); hits++; mu.Unlock() }))
+	defer final.Close()
+	other := strings.Replace(final.URL, "127.0.0.1", "localhost", 1)
+	for _, code := range []int{301, 302, 303, 307, 308} {
+		to := final.URL
+		if code >= 307 {
+			to = other
+		}
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, to+"/"+mark+"-location", code)
+		}))
+		for _, typ := range []string{"webhook", "ntfy"} {
+			t.Run(fmt.Sprint(typ, " ", code), func(t *testing.T) {
+				o := deliverOnce(t, typ, fmt.Sprintf("{ url: %q }", srv.URL+"/hook"), "/topic")
+				if o.code != http.StatusBadGateway {
+					t.Errorf("answer %d %s", o.code, o.reply)
+				}
+				if !strings.Contains(o.log, "redirect") || !strings.Contains(o.ui, to) {
+					t.Errorf("log and UI must say where the redirect goes:\n%s\n%s", o.ui, o.log)
+				}
+				o.mustNotContain(t, mark)
+			})
+		}
+		srv.Close()
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if hits != 0 {
+		t.Errorf("the redirect was followed %d times", hits)
 	}
 }

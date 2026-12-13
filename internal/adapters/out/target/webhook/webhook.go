@@ -13,6 +13,7 @@ import (
 
 	"github.com/johnnycube/stellwerk/internal/adapters/out/target"
 	"github.com/johnnycube/stellwerk/internal/core/domain"
+	"github.com/johnnycube/stellwerk/internal/httpclient"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -32,7 +33,7 @@ func init() {
 		if s.Timeout == 0 {
 			s.Timeout = 10 * time.Second
 		}
-		return &Webhook{s: s, node: env.NodeID, account: env.Account, client: &http.Client{Timeout: s.Timeout}}, nil
+		return &Webhook{s: s, node: env.NodeID, account: env.Account, client: httpclient.New(s.Timeout)}, nil
 	})
 }
 

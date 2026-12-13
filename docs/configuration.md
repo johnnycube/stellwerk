@@ -77,6 +77,8 @@ destinations:
 | `email` | recipients, comma separated | `host`, `port`, `tls` (`starttls` default, `implicit`, `none`), `username`, `password`, `from`, `subject_prefix`, `timeout`. Plain text, subject from the first line. |
 | `ntfy` | topic | `url` (default `https://ntfy.sh`), `token` or `username` and `password`, `tags`, `timeout`. First line becomes the title. |
 
+`url` and `homeserver` should be the final address. stellwerk follows a redirect only if it is a 307 or 308 to the same host name and not from `https` to `http`. Any other one is a failed delivery, with the host it points to in the log.
+
 `loud: true` (or any `mention`) makes the target notify. In Matrix that is `m.text` with intentional mentions, quiet messages are `m.notice`, which default push rules ignore.
 
 `priority: low | normal | high | urgent` sets how important a message is. Default: `high` if loud, else `normal`, a missing heartbeat is `urgent`. ntfy maps it to its priorities 2 to 5, mail marks `high` and `urgent` as important.
