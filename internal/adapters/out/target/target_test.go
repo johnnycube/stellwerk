@@ -93,3 +93,41 @@ func TestStatusError(t *testing.T) {
 		}
 	}
 }
+
+// Anchors, aliases and merge keys work for single settings and for all of them.
+func TestMergeSettingsWithAliases(t *testing.T) {
+	doc := node(t, "base: &base { url: a, tags: [x], timeout: 1s }\nshared: *base\nmerged: { <<: *base, timeout: 2s }\nown: &own { timeout: 3s }\naccount: *own\naccountMerged: { <<: *own, url: b }")
+	get := func(key string) *yaml.Node {
+		for i := 0; i < len(doc.Content); i += 2 {
+			if doc.Content[i].Value == key {
+				return doc.Content[i+1]
+			}
+		}
+		t.Fatal(key)
+		return nil
+	}
+	type settings struct {
+		URL, Timeout string
+		Tags         []string
+	}
+	for _, c := range []struct{ shared, account, url, timeout string }{
+		{"shared", "", "a", "1s"},
+		{"shared", "account", "a", "3s"},
+		{"merged", "", "a", "2s"},
+		{"merged", "accountMerged", "b", "3s"},
+	} {
+		var account *yaml.Node
+		if c.account != "" {
+			account = get(c.account)
+		}
+		m, err := MergeSettings(get(c.shared), account)
+		if err != nil {
+			t.Errorf("%s + %s: %v", c.shared, c.account, err)
+			continue
+		}
+		var s settings
+		if err := m.Decode(&s); err != nil || s.URL != c.url || s.Timeout != c.timeout || len(s.Tags) != 1 {
+			t.Errorf("%s + %s: %+v %v", c.shared, c.account, s, err)
+		}
+	}
+}

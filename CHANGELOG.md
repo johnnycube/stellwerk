@@ -18,6 +18,7 @@
 - Helm chart: the default image is the one of the release. Chart 0.1.3 asked for the tag `v0.1.3`, which does not exist. The new value `image.digest` pins a digest, alone or next to `image.tag`.
 - Helm chart: the default `config` is empty. Helm merged its example into every configuration, and stellwerk did not start without a Matrix account. An install without a `config` stops with a message.
 - Helm chart: a key removed from `secrets` is removed from the Secret. It used to stay, and stellwerk did not start with the token of a source that was gone. The Secret is now called `<name>-secrets`, because the old one would keep such keys for good.
+- `settings` and `accounts` of a target can be YAML aliases, and merge keys in both are combined. An alias for all settings passed `-check` and stopped stellwerk at start with `settings must be a mapping`.
 - A new volume for `/data` belongs to the user stellwerk runs as, so the container starts with it.
 - `deploy/docker-compose.yaml` starts as shipped, with the configuration in `deploy/config/stellwerk.yaml` and an ntfy topic as its destination.
 

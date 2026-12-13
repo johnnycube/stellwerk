@@ -131,12 +131,13 @@ func DecodeSettings(n *yaml.Node, into any) error {
 	return n.Decode(into)
 }
 
-// MergeSettings returns shared with the keys of account set over it.
+// MergeSettings returns shared with the keys of account set over it. Both can
+// be an alias or have merge keys.
 // Both must be mappings (or empty). Values are replaced, not deep-merged.
 func MergeSettings(shared, account *yaml.Node) (*yaml.Node, error) {
 	out := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
 	idx := map[string]int{}
-	for _, n := range []*yaml.Node{shared, account} {
+	for _, n := range []*yaml.Node{redact.Resolve(shared), redact.Resolve(account)} {
 		if n == nil || n.Kind == 0 {
 			continue
 		}
