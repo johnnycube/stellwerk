@@ -9,6 +9,7 @@
   "automerge": true,
   "platformAutomerge": false,
   "pre-commit": { "enabled": true },
+  "ignorePaths": ["site/**"],
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "internalChecksFilter": "strict",
