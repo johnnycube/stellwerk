@@ -21,8 +21,8 @@ import (
 	"github.com/johnnycube/stellwerk/internal/adapters/out/target"
 	"github.com/johnnycube/stellwerk/internal/core/domain"
 	"github.com/johnnycube/stellwerk/internal/core/ports"
+	"github.com/johnnycube/stellwerk/internal/redact"
 	_ "github.com/mattn/go-sqlite3" // database/sql driver for the crypto store
-	"github.com/rs/zerolog"
 	"go.yaml.in/yaml/v4"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/crypto/cryptohelper"
@@ -101,7 +101,7 @@ func New(ctx context.Context, cfg Settings, log *slog.Logger, commands target.Co
 	if err != nil {
 		return nil, err
 	}
-	client.Log = zerolog.New(zerolog.ConsoleWriter{Out: os.Stderr}).Level(zerolog.WarnLevel).With().Timestamp().Logger()
+	client.Log = libraryLog(os.Stderr, cfg)
 
 	ch, err := initCrypto(ctx, client, cfg)
 	if err != nil {
@@ -159,7 +159,7 @@ func initCrypto(ctx context.Context, client *mautrix.Client, cfg Settings) (*cry
 // so Element shows the bot as verified instead of "unverified device".
 func (m *Matrix) verifyWithRecoveryKey(ctx context.Context, recoveryKey string) {
 	if err := m.crypto.Machine().VerifyWithRecoveryKey(ctx, recoveryKey); err != nil {
-		m.log.Warn("could not verify device with recovery key", "err", err)
+		m.log.Warn("could not verify device with recovery key", "err", redact.Error(err))
 	} else {
 		m.log.Info("device cross-signed with recovery key")
 	}
@@ -183,7 +183,7 @@ func (m *Matrix) onMessage(commands target.CommandFunc, commandUsers []string) m
 			return
 		}
 		if err := m.Send(ctx, evt.RoomID.String(), domain.Message{Markdown: reply}); err != nil {
-			m.log.Warn("command reply failed", "room", evt.RoomID, "err", err)
+			m.log.Warn("command reply failed", "room", evt.RoomID, "err", redact.Error(err))
 		}
 	}
 }
@@ -203,7 +203,7 @@ func (m *Matrix) onMember(allowedInviters []string) mautrix.EventHandler {
 			return
 		}
 		if _, err := client.JoinRoomByID(ctx, evt.RoomID); err != nil {
-			log.Error("join failed", "room", evt.RoomID, "err", err)
+			log.Error("join failed", "room", evt.RoomID, "err", redact.Error(err))
 		} else {
 			log.Info("joined room", "room", evt.RoomID, "inviter", evt.Sender)
 		}
@@ -215,7 +215,7 @@ func (m *Matrix) onMember(allowedInviters []string) mautrix.EventHandler {
 func (m *Matrix) Run(ctx context.Context) {
 	for ctx.Err() == nil {
 		if err := m.client.SyncWithContext(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			m.log.Error("sync stopped, restarting", "err", err)
+			m.log.Error("sync stopped, restarting", "err", redact.Error(err))
 			time.Sleep(5 * time.Second)
 		}
 	}

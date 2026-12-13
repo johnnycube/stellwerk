@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v4"
+
+	"github.com/johnnycube/stellwerk/internal/redact"
 )
 
 // EnvPrefix starts every environment variable stellwerk reads.
@@ -458,6 +460,18 @@ func Redacted(o LoadOptions) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// An alias may point to a part of the file that is no node any more.
+	for name, t := range cfg.Targets {
+		t.Settings = *redact.Resolve(&t.Settings)
+		for acc, own := range t.Accounts {
+			t.Accounts[acc] = *redact.Resolve(&own)
+		}
+		cfg.Targets[name] = t
+	}
+	for name, s := range cfg.Sources {
+		s.Options = *redact.Resolve(&s.Options)
+		cfg.Sources[name] = s
+	}
 	raw, err := yaml.Marshal(cfg)
 	if err != nil {
 		return "", err
@@ -466,7 +480,8 @@ func Redacted(o LoadOptions) (string, error) {
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return "", err
 	}
-	redact(&doc)
+	hide(&doc)
+	hideAddresses(&doc)
 	var buf bytes.Buffer
 	enc := yaml.NewEncoder(&buf)
 	enc.SetIndent(2)
@@ -476,38 +491,86 @@ func Redacted(o LoadOptions) (string, error) {
 	return buf.String(), nil
 }
 
-func redact(n *yaml.Node) {
+// hide marks the secrets in n and what is below it.
+func hide(n *yaml.Node) {
 	if n.Kind != yaml.ScalarNode {
 		n.Style = 0 // block style, flow mappings from env read badly
 	} else if n.Style == yaml.SingleQuotedStyle || n.Style == yaml.DoubleQuotedStyle {
 		n.Style = 0 // the encoder quotes again where needed
 	}
-	if n.Kind == yaml.MappingNode {
-		for i := 0; i+1 < len(n.Content); i += 2 {
-			k, v := strings.ToLower(n.Content[i].Value), n.Content[i+1]
-			if v.Kind == yaml.ScalarNode && v.Value != "" && sensitive(k) {
-				v.Value, v.Tag, v.Style = "<redacted>", "!!str", 0
-				continue
-			}
-			redact(v)
+	if n.Kind == yaml.ScalarNode && redact.IsURL(n.Value) && !strings.ContainsAny(n.Value, " \n") {
+		n.Value = redact.URL(n.Value) // path, query and user info can be secrets
+	}
+	if n.Kind != yaml.MappingNode {
+		for _, c := range n.Content {
+			hide(c)
 		}
 		return
 	}
-	for _, c := range n.Content {
-		redact(c)
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		hideSetting(n.Content[i].Value, n.Content[i+1])
 	}
 }
 
-func sensitive(k string) bool {
-	if strings.HasSuffix(k, "_header") {
-		return false // the name of a header, not its value
+func hideSetting(k string, v *yaml.Node) {
+	switch {
+	case v.Kind == yaml.ScalarNode && redact.Key(k):
+		mark(v)
+	case v.Kind == yaml.MappingNode && redact.Headers(k):
+		v.Style = 0
+		for j := 0; j+1 < len(v.Content); j += 2 {
+			if !redact.PublicHeader(v.Content[j].Value) {
+				mark(v.Content[j+1])
+			}
+		}
+	default:
+		hide(v)
 	}
-	for _, s := range []string{"password", "token", "secret", "key", "authorization"} {
-		if strings.Contains(k, s) {
-			return true
+}
+
+func mark(v *yaml.Node) {
+	if v.Value != "" {
+		v.Value, v.Tag, v.Style = redact.Mark, "!!str", 0
+	}
+}
+
+// hideAddresses marks the address of destinations where it works like a
+// password, such as an ntfy topic.
+func hideAddresses(doc *yaml.Node) {
+	targets := child(doc.Content[0], "targets")
+	dests := child(doc.Content[0], "destinations")
+	if dests == nil {
+		return
+	}
+	for i := 1; i < len(dests.Content); i += 2 {
+		d := dests.Content[i]
+		address := child(d, "address")
+		if address == nil {
+			continue
+		}
+		typ := ""
+		if name := child(d, "target"); name != nil {
+			if t := child(child(targets, name.Value), "type"); t != nil {
+				typ = t.Value
+			}
+		}
+		if !redact.PublicAddress(typ) {
+			mark(address)
 		}
 	}
-	return false
+}
+
+// child is the value of key in a mapping, or nil.
+func child(n *yaml.Node, key string) *yaml.Node {
+	if n == nil || n.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == key {
+			return n.Content[i+1]
+		}
+	}
+	return nil
 }
 
 // Fingerprint hashes everything LoadFrom reads from disk: the file and

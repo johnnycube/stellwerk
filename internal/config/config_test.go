@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/johnnycube/stellwerk/internal/redact"
 )
 
 const base = `
@@ -194,7 +196,7 @@ func TestSignatures(t *testing.T) {
 		cfg.Sources["gl"].TokenHeader != "X-Gitlab-Token" {
 		t.Errorf("%+v %+v %+v", gh, fj, own)
 	}
-	if !sensitive("secret") || sensitive("token_header") {
+	if !redact.Key("secret") || redact.Key("token_header") {
 		t.Error("secrets are redacted, header names are not")
 	}
 	for want, src := range map[string]string{

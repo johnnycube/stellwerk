@@ -121,6 +121,8 @@ audit:
   log: false           # optional: one log line per finished entry, for Loki & co.
 ```
 
+Errors are there without the secrets of a target: URLs, tokens, header values and the topics or paths of `ntfy` and `webhook` destinations are cut out, also from what a target answers. That works for a secret as it is configured, in any case, and URL-encoded, HTML-escaped, as JSON or as Base64. One that a target shortens, hashes or encodes in another way gets through, as does one of fewer than four characters. Of a path, the whole, the last part and every part with a digit or at least eight characters is cut out: a short word in the middle stays if a target repeats it alone. The payload, the messages and the configured address of a destination are kept as they are, set `payload: false` if the payload is sensitive. A sender in `sync` mode only learns which target failed (`502`, `delivery failed: push`), the reason is in the log and here.
+
 The file and log get an entry once it is finished (all deliveries sent or given up). Each node keeps its own audit log. With HA, look at the node that received the message, or collect the files or logs centrally.
 
 ## Metrics and limits

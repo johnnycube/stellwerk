@@ -30,6 +30,7 @@ import (
 	"github.com/johnnycube/stellwerk/internal/core/domain"
 	"github.com/johnnycube/stellwerk/internal/core/ports"
 	"github.com/johnnycube/stellwerk/internal/core/usecase"
+	"github.com/johnnycube/stellwerk/internal/redact"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -184,11 +185,11 @@ func (a *App) connectTargets(ctx context.Context) (map[string]ports.Sender, erro
 			}
 			t, err := target.New(ctx, tc.Type, target.Env{Target: name, Account: acc, NodeID: a.Cfg.NodeID, Log: a.Log, Commands: a.chatCommand}, settings)
 			if err != nil {
-				return nil, fmt.Errorf("targets.%s.accounts.%s: %w", name, acc, err)
+				return nil, fmt.Errorf("targets.%s.accounts.%s: %w", name, acc, redact.Error(err, redact.Settings(settings)...))
 			}
 			ep := domain.EndpointID(name, acc)
 			a.Endpoints[ep] = t
-			senders[ep] = t
+			senders[ep] = target.Discreet(t, tc.Type, settings)
 		}
 	}
 	return senders, nil

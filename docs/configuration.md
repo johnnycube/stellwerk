@@ -49,7 +49,7 @@ Every key can come from three layers. Each layer overrides the one before, so a 
 - `*` cannot appear in env names or Secret keys, write `_any`: `STELLWERK_SOURCES___ANY__TOKEN`, `sources._any.token`.
 - Lists and maps: a value starting with `[` or `{` is read as YAML, e.g. `STELLWERK_HA__PEERS=[{id: a, url: "http://a:8080"}]`. Single entries: `STELLWERK_HA__PEERS__1__URL=...`, `STELLWERK_ROUTES__0__TO=pager`.
 - Unknown keys inside a known section are errors. Variables whose first part is no config key are ignored with a warning that suggests the right spelling. Kubernetes service links (`STELLWERK_SERVICE_HOST`, `STELLWERK_PORT...`) are ignored silently.
-- `stellwerk -print-config` shows the merged result with passwords, tokens and keys redacted.
+- `stellwerk -print-config` shows the merged result with secrets redacted: passwords, tokens and keys, values under `headers` except for format headers such as `Accept` and `Content-Type`, all of a URL but its scheme and host, and the `address` of `ntfy` and `webhook` destinations. Read it before you post it anyway, secrets can hide in rules and templates.
 
 On Kubernetes, see [`deploy/kubernetes/stellwerk.yaml`](../deploy/kubernetes/stellwerk.yaml): a ConfigMap for rules, a Secret for values, a StatefulSet whose pod names become node IDs, a volume per pod for the Matrix keys, and a drained shutdown within `terminationGracePeriodSeconds`.
 

@@ -21,7 +21,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/johnnycube/stellwerk/internal/core/domain"
 	"github.com/johnnycube/stellwerk/internal/core/ports"
+	"github.com/johnnycube/stellwerk/internal/redact"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -177,8 +179,12 @@ func Title(md string) string {
 // other 4xx is permanent (wrong URL, token or payload will not fix itself).
 // It reads up to 300 bytes of the body for the message.
 func StatusError(prefix string, resp *http.Response) error {
-	b, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
-	err := fmt.Errorf("%s answered %s: %s", prefix, resp.Status, bytes.TrimSpace(b))
+	a := &answer{fixed: prefix + " answered ", text: resp.Status}
+	if code := strconv.Itoa(resp.StatusCode); strings.HasPrefix(a.text, code) {
+		a.fixed, a.text = a.fixed+code, a.text[len(code):]
+	}
+	a.text += ": " + excerpt(resp.Body, 300)
+	var err error = a
 	switch c := resp.StatusCode; {
 	case c == http.StatusTooManyRequests:
 		return ports.RetryAfter(err, ParseRetryAfter(resp.Header.Get("Retry-After"), time.Now()))
@@ -188,6 +194,47 @@ func StatusError(prefix string, resp *http.Response) error {
 		return ports.Permanent(err)
 	}
 	return err
+}
+
+// answer is what a target said. Everything after fixed comes from there.
+type answer struct{ fixed, text string }
+
+func (a *answer) Error() string { return a.fixed + a.text }
+func (a *answer) Fixed() string { return a.fixed } // see redact.Error
+
+// excerpt reads up to limit bytes of text. redact.Cut marks an incomplete one,
+// so that a secret is recognized when only its beginning fits.
+func excerpt(r io.Reader, limit int) string {
+	b, _ := io.ReadAll(io.LimitReader(r, int64(limit)+1))
+	if len(b) > limit {
+		return strings.TrimLeft(string(b[:limit]), " \t\r\n") + redact.Cut
+	}
+	return string(bytes.TrimSpace(b))
+}
+
+// Discreet wraps the sender of an account, so that its errors explain what
+// went wrong without the secrets in settings and, where it works like one,
+// the address. They end up in the log, the audit log and the UI.
+func Discreet(s ports.Sender, typ string, settings *yaml.Node) ports.Sender {
+	return &discreet{Sender: s, publicAddress: redact.PublicAddress(typ), secrets: redact.Settings(settings)}
+}
+
+type discreet struct {
+	ports.Sender
+	publicAddress bool
+	secrets       []string
+}
+
+func (d *discreet) Send(ctx context.Context, address string, msg domain.Message) error {
+	err := d.Sender.Send(ctx, address, msg)
+	if err == nil {
+		return nil
+	}
+	secrets := d.secrets
+	if !d.publicAddress {
+		secrets = append(redact.URLParts(address), secrets...)
+	}
+	return redact.Error(err, secrets...)
 }
 
 // ParseRetryAfter reads seconds or an HTTP date. 0 if absent or invalid.

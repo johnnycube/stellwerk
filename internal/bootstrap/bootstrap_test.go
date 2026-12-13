@@ -161,7 +161,7 @@ func TestSyncFailureMakesSenderRetry(t *testing.T) {
 	n := newNode(ctx, t, "a", "sync", "")
 	n.hook.fail = true
 	rec := post(n.h, "/in/alertmanager", "am", amCritical)
-	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "target down") {
+	if rec.Code != http.StatusBadGateway || strings.TrimSpace(rec.Body.String()) != "delivery failed: hook" {
 		t.Fatalf("want 502, got %d %s", rec.Code, rec.Body)
 	}
 	// failed deliveries must not be marked as seen, the retry has to go through

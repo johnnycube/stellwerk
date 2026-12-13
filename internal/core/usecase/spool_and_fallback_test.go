@@ -193,7 +193,7 @@ func TestFallback_FailsWhenFallbackFailsToo(t *testing.T) {
 	w.alerts.FailAll(true)
 	w.media.FailAll(true)
 	res := w.in("{}", critical())
-	if res.Outcome != ports.Failed || !strings.Contains(res.Detail, "fallbacks failed too") {
+	if res.Outcome != ports.Failed || res.Detail != "delivery failed: matrix" {
 		t.Fatalf("outcome %v %s", res.Outcome, res.Detail)
 	}
 	eventually(t, "audit settled", func() bool { return w.last().Settled() })

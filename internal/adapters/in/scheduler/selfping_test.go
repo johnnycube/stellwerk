@@ -1,11 +1,13 @@
 package scheduler
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -52,4 +54,26 @@ func TestSelfPing(t *testing.T) {
 	p3.ping(context.Background())
 	p4 := &SelfPing{URL: "://bad", Health: func() (bool, string) { return true, "" }, Log: p.Log, Client: srv.Client()}
 	p4.ping(context.Background())
+}
+
+// The address of the outside service is its password.
+func TestSelfPingLogsNoAddress(t *testing.T) {
+	var log bytes.Buffer
+	say := func(url string) string {
+		log.Reset()
+		p := &SelfPing{URL: url, Every: time.Hour, Health: func() (bool, string) { return true, "" }, Log: slog.New(slog.NewTextHandler(&log, nil))}
+		ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+		defer cancel()
+		p.Run(ctx)
+		return log.String()
+	}
+	for url, want := range map[string]string{
+		"http://127.0.0.1:1/s3cr3t?key=s3cr3t":     "connection refused",
+		"http://user:s3cr3t/x@127.0.0.1:1/s3cr3t":  "bad url",
+		"nonsense://127.0.0.1:1/s3cr3t?key=s3cr3t": "unsupported protocol scheme",
+	} {
+		if got := say(url); strings.Contains(got, "s3cr3t") || !strings.Contains(got, want) {
+			t.Errorf("want %q and no secret:\n%s", want, got)
+		}
+	}
 }
