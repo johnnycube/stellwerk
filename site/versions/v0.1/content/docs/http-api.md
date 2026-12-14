@@ -34,14 +34,14 @@ stellwerk has three listeners: one for senders (`listen`, port 8080), one for th
 | `413` | body above 1 MiB |
 | `429` | over the rate limit, with `Retry-After` |
 | `500` | a template failed |
-| `502` | not delivered after all attempts |
+| `502` | not delivered. The body names the targets: `delivery failed: matrix, push` |
 | `503` | queue full, spool not writable, or not ready |
 | `504` | not delivered within `delivery.timeout`; still in the queue |
 
 The ntfy and Gotify addresses answer in the JSON of these servers.
 
-Give the token of a source only to systems you would also trust with the address of the target behind it.
-[Security](/docs/security#who-can-send) says what a token allows.
+The body of a `502` has the configured names of the targets that failed. The reason is in the
+[audit log](/docs/ui#audit-log). [Security](/docs/security#who-can-send) says what the token of a source allows.
 
 ## For the web UI
 

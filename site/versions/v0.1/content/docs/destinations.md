@@ -102,7 +102,7 @@ sent by stellwerk on a
 
 | Setting | Default | |
 |---|---|---|
-| `url` | `https://ntfy.sh` | your server. Enter the final address, the one with `https` if the server redirects there |
+| `url` | `https://ntfy.sh` | your server. Enter the final address, see [redirects](#redirects) |
 | `token` | empty | access token, or |
 | `username`, `password` | empty | a login; not together with `token` |
 | `tags` | empty | tags for every message |
@@ -132,7 +132,7 @@ as well. As a fallback on ntfy.sh, use an unguessable topic.
 
 | Setting | Default | |
 |---|---|---|
-| `url` | | required. Enter the final address, without a redirect from `http` to `https` in between |
+| `url` | | required. Enter the final address, see [redirects](#redirects) |
 | `headers` | empty | a map, for example for a token |
 | `timeout` | `10s` | |
 
@@ -151,6 +151,25 @@ stellwerk posts the rendered message as JSON. Every answer with a status below 3
 ```
 
 A `mentions` list is added when the rule has `mention`. The priority is not part of the body.
+
+## Redirects
+
+The address of a target has to be the final one. stellwerk follows a redirect only if the message and its credentials
+get through unchanged: with status `307` or `308`, to the same host name, and not from `https` to `http`. A proxy that
+answers `308` to send `http` to `https` on the same host is fine.
+
+Any other redirect is a failed delivery. After a `301`, `302` or `303` the request would arrive without the message, and
+another host would get the message and the token. The log and the [audit log](/docs/ui#audit-log) say where the redirect
+leads:
+
+```text
+webhook answered 301 Moved Permanently, a redirect to https://hooks.example.org/<redacted> that is not followed: configure the final URL
+```
+
+ntfy and webhook targets give up at once after a `301` or `308` and try again after the others. The same redirects are
+refused for Matrix, where stellwerk [does not start](/docs/troubleshooting#crypto-init--login), between the
+[nodes of a cluster](/docs/high-availability) and by `stellwerk send`. The [self ping](/docs/canary#self-ping) has no
+message to lose and follows redirects.
 
 ## Several accounts
 

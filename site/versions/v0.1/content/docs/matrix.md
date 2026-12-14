@@ -94,7 +94,7 @@ routes:
 
 | Setting | Default | |
 |---|---|---|
-| `homeserver` | | address of the homeserver |
+| `homeserver` | | final address of the homeserver, see [redirects](/docs/destinations#redirects) |
 | `user_id`, `password` | | the bot's login. The password is needed at every start |
 | `pickle_key` | | encrypts the keys in the database. With another value the database cannot be read |
 | `recovery_key` | empty | signs new devices of the bot |

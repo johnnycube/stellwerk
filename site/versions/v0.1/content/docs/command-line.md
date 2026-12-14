@@ -18,7 +18,7 @@ configuration.
 | `-debug` | | log level `debug` |
 | `-check` | | check the configuration and exit |
 | `-test` | | run the [rule tests](/docs/test-rules) and exit, with 1 if one fails |
-| `-print-config` | | print the merged configuration without secrets and exit |
+| `-print-config` | | print the merged configuration with [secrets hidden](/docs/operate#what--print-config-hides) and exit |
 | `-schema` | | print the JSON schema of the configuration and exit |
 | `-bootstrap-cross-signing TARGET/ACCOUNT` | | create the identity of a [Matrix](/docs/matrix#set-it-up-by-hand) bot, print its recovery key and exit |
 | `-version` | | print the version and exit |
@@ -57,6 +57,15 @@ The exit code is 0 when stellwerk took the message, also when no rule sends it. 
 ```text
 nothing to do: no rule sends it, or it was dropped or silenced
 ```
+
+With an error the exit code is 1, and the message has the answer of stellwerk:
+
+```text
+level=ERROR msg=fatal err="send: stellwerk answered 502 Bad Gateway: delivery failed: phone"
+```
+
+`-url` is the final address of stellwerk. A [redirect](/docs/destinations#redirects) to another host, or with a status
+other than `307` or `308`, is an error too.
 
 ## stellwerk init
 

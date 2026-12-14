@@ -55,8 +55,17 @@ None of them connects to anything, so they run in CI. They do not look into the 
 of a source. If a required setting is missing, stellwerk stops when it starts; a misspelled optional one is ignored, so
 compare it with the [reference](/docs/reference#targets).
 
-`-print-config` hides values whose key contains `password`, `token`, `secret`, `key` or `authorization`. Read the output
-before you pass it on, addresses and topics above all.
+### What `-print-config` hides
+
+The output has `<redacted>` in place of
+
+- values whose key contains `password`, `token`, `secret`, `key` or `authorization`
+- the values under `headers`, except for format headers such as `Accept` and `Content-Type`
+- everything in a URL but its scheme and host
+- the `address` of `ntfy` and `webhook` destinations, which works like a password
+
+YAML aliases are written out, and comments are left out. Read the output before you pass it on all the same: mail
+addresses, room IDs and user names stay, and a secret can hide in a rule or a template.
 
 ## Back up
 
@@ -94,6 +103,20 @@ stellwerk is below version 1.0, so a minor release can change the configuration.
 
 With Matrix, restart while the homeserver is reachable: stellwerk
 [does not start without it](/docs/matrix#when-the-homeserver-is-down).
+
+### From 0.1.3 or older
+
+- **Redirects**: a `307` or `308` to the same host name works as before. Any other one is now a failed delivery or a
+  failed Matrix login. Look for `a redirect to` in the log and enter the [final address](/docs/destinations#redirects). A
+  wrong address [does not show](/docs/delivery#the-circuit-breaker) in `/readyz` or the self ping.
+- **Scripts that read the text of a `502`** find the name of the target in it, not the reason.
+- **Container volumes**: a new or empty volume for `/data` belongs to the user of the image. One with files of root in it
+  needs [one command](/docs/install#container).
+- **Web UI**: stellwerk warns at start when it listens beyond loopback without a password. Set `ui.password`.
+- **Helm chart**: `config`, `secrets` and the web UI have changed, see
+  [the list for the chart](/docs/kubernetes#upgrade-from-013).
+- **`deploy/docker-compose.yaml`** mounts `deploy/config/` in place of `deploy/stellwerk.yaml`. Move your file to
+  `deploy/config/stellwerk.yaml`, and set `STELLWERK_UI__PASSWORD` in `.env`.
 
 ## Logs
 

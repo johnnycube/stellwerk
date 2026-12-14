@@ -17,9 +17,12 @@ repeats failed requests, as Alertmanager does, then covers the case that stellwe
 |---|---|
 | `200` | delivered, possibly through a fallback, or collected for a digest |
 | `204` | nothing to send: dropped, unmatched, muted, a duplicate or a heartbeat |
-| `502` | given up after all attempts |
+| `502` | given up. The body names the targets that failed, `delivery failed: push`, and not the reason |
 | `503` | the queue is full or the spool cannot be written |
 | `504` | not finished within `delivery.timeout`, 20 seconds |
+
+The reason for a `502` is in the log and the [audit log](/docs/ui#audit-log). The sender does not learn it, since the
+answer of a target can tell where the messages go.
 
 After a `504` the message stays in the queue and is still sent. If the sender repeats the request, it can arrive twice;
 `delivery.dedupe_window` catches that only once the first one is delivered.
@@ -48,8 +51,8 @@ minutes.
 
 - When the server says how long to wait, with `Retry-After` or Matrix's rate limit, stellwerk waits that long, up to 10
   minutes.
-- Errors that no repetition can fix are given up at once: most `4xx` answers such as `403` and `404`, or a `5xx` reply
-  of a mail server.
+- Errors that no repetition can fix are given up at once: most `4xx` answers such as `403` and `404`, a permanent
+  [redirect](/docs/destinations#redirects) that is not followed, or a `5xx` reply of a mail server.
 
 While a message waits for its next attempt, the messages behind it in the same account wait as well. Other accounts go
 on.
@@ -60,10 +63,16 @@ After three messages in a row were given up (`breaker_failures`), the account is
 (`breaker_cooldown`). During that time its messages fail at once, with `endpoint keeps failing, skipped for now`, and go
 to the fallback without the wait. After the minute the next message tries the account again.
 
-A message that the server refuses for good does not count, since the server works. **A Matrix room that does not exist,
-or that the bot is not in, does count.** stellwerk cannot tell it from a room the bot is about to join, so it tries five
-times, and three messages to such a room hold up all rooms of that account for a minute. Remove destinations you no
-longer use; the [log and the web UI](/docs/matrix#is-it-working) name rooms that do not work.
+A message that the server refuses for good does not count, since the server works. **So a wrong address or token
+does not show in the health of stellwerk**: `/readyz`, the self ping and `stellwerk_endpoint_breaker_open` stay fine
+while every message there fails. Alert on
+[`stellwerk_deliveries_total{result="error"}`](/docs/metrics#alerting-rules), give the destination a fallback, or let
+the [canary](/docs/canary) test it.
+
+**A Matrix room that does not exist, or that the bot is not in, does count.** stellwerk cannot tell it from a room the bot
+is about to join, so it tries five times, and three messages to such a room hold up all rooms of that account for a
+minute. Remove destinations you no longer use; the [log and the web UI](/docs/matrix#is-it-working) name rooms that do
+not work.
 
 ## The spool
 
