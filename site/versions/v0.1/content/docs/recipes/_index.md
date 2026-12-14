@@ -6,7 +6,7 @@ weight: 140
 ---
 
 A recipe has what you enter in the application, the part for `stellwerk.yaml`, and [tests](/docs/test-rules) with a
-payload of that application. Where a page says *Tried with*, that version has sent to stellwerk {{< version >}}. The
+payload of that application. Where a page says *Tried with*, that version has sent to stellwerk 0.1.3. The
 other recipes are made from the source code of the application.
 
 | Application | How it sends |

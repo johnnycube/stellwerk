@@ -11,9 +11,16 @@ The web UI shows which rule decided about a message, and why it arrived or did n
 ssh -L 8081:127.0.0.1:8081 server.example.org
 ```
 
-In a container, set `ui.listen` to `":8081"` and publish the port on `127.0.0.1`. The
-[Helm chart](/docs/kubernetes#open-the-web-ui) listens on the port of the pod, so set `ui.password` with it. The UI then
-asks for that password, with any user name. `ui.listen: ""` turns the UI off.
+Whoever reaches it reads every message, sends them again and mutes alerts. Set `ui.password` before it listens on
+anything but loopback; it is asked for with any user name. Without one, stellwerk says so when it starts:
+
+```text
+level=WARN msg="the web UI has no password: whoever reaches it reads every message and can silence alerts. Set ui.password, or let it listen on 127.0.0.1" addr=:8081
+```
+
+In a container, set `ui.listen` to `":8081"` and `ui.password`, and publish the port on `127.0.0.1`. The
+[Helm chart](/docs/kubernetes#open-the-web-ui) keeps the UI inside the pod, where `kubectl port-forward` reaches it.
+`ui.listen: ""` turns it off.
 
 ## Yard
 
@@ -56,6 +63,9 @@ Filter by source, verdict or text.
 
 **Requests with a wrong token or signature are not recorded**, not here, not in the log and not in the metrics, because
 anybody could fill them up. If a sender is missing, look at its own log for a `401`.
+
+Errors are shown [without the secrets of a target](/docs/security#what-errors-say). Bodies and messages are kept as they
+came in, and so is the address of a destination.
 
 **Send again** delivers an entry once more, all of it or only what failed. It uses the destinations as they are
 configured now, so you can fix a target first.

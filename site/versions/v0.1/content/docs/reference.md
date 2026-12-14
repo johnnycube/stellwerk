@@ -58,6 +58,8 @@ settings in detail.
 | `ntfy` | `url`, `token`, `username`, `password`, `tags`, `timeout` |
 | `webhook` | `url`, `headers`, `timeout` |
 
+`homeserver` and `url` have to be final addresses: most [redirects](/docs/destinations#redirects) are a failure.
+
 ## destinations
 
 A map of named places. [More about them](/docs/destinations).
@@ -147,7 +149,7 @@ Tells an [outside service](/docs/canary#self-ping) that stellwerk is alive.
 
 | Key | Default | |
 |---|---|---|
-| `url` | off | called with `POST` |
+| `url` | off | called with `POST`, follows redirects |
 | `fail_url` | `url` + `/fail` | called with the reason when stellwerk cannot deliver |
 | `every` | `1m` | |
 
@@ -158,7 +160,7 @@ The [web UI](/docs/ui) has its own listener.
 | Key | Default | |
 |---|---|---|
 | `listen` | `127.0.0.1:8081` | address of the web UI. `""` turns it off |
-| `password` | none | asked for with any user name |
+| `password` | none | asked for with any user name. Without one, stellwerk warns at start unless `listen` is a loopback address |
 
 ## metrics
 

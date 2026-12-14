@@ -11,14 +11,16 @@ a first message; [Matrix](/docs/matrix) comes later.
 
 ## Write the configuration
 
-stellwerk reads one YAML file. Make a directory for it, and a `.env` file with a token for the senders and a name for
-the ntfy topic. Both are random, because anyone who knows a topic on ntfy.sh can read it.
+stellwerk reads one YAML file. Make a directory for it, and a `.env` file with a token for the senders, a name for
+the ntfy topic and a password for the web UI. All three are random, because anyone who knows a topic on ntfy.sh can
+read it.
 
 ```sh
 mkdir -p stellwerk/data && cd stellwerk
 cat > .env <<EOF
 TOKEN=$(openssl rand -hex 16)
 TOPIC=stellwerk-$(openssl rand -hex 6)
+UI_PASSWORD=$(openssl rand -hex 8)
 EOF
 cat .env
 ```
@@ -46,7 +48,7 @@ routes:
     to: phone
 
 delivery: { spool: /data/spool.db }
-ui: { listen: ":8081" }
+ui: { listen: ":8081", password: "${UI_PASSWORD}" }
 ```
 
 Read it from top to bottom, it is the way of a message. A **source** is a sender with its token. `"*"` takes every
@@ -65,7 +67,7 @@ docker logs stellwerk
 ```
 
 ```text
-time=2026-12-12T23:48:06.425Z level=INFO msg=starting node=00b1a5ce7358 version=v0.1.3
+time=2026-12-12T23:48:06.425Z level=INFO msg=starting node=00b1a5ce7358 version=v{{< version >}}
 time=2026-12-12T23:48:06.427Z level=INFO msg=started node=00b1a5ce7358 ha=false endpoints=1 rules=2
 time=2026-12-12T23:48:06.427Z level=INFO msg=listening node=00b1a5ce7358 addr=:8081
 time=2026-12-12T23:48:06.427Z level=INFO msg=listening node=00b1a5ce7358 addr=:8080
@@ -73,7 +75,7 @@ time=2026-12-12T23:48:06.427Z level=INFO msg=listening node=00b1a5ce7358 addr=:8
 
 `--user` lets the container read your files and write to the `data` directory. Rootless Podman needs
 `--userns=keep-id` as well. Port 8080 takes the webhooks. Port 8081 is the
-[web UI](/docs/ui); it has no password yet, so it is published on this machine only.
+[web UI](/docs/ui). It shows every message, so it has a password and is published on this machine only.
 
 ## Send the first message
 
@@ -112,8 +114,8 @@ It matches the route `critical`. `loud: true` gives it the priority `high`, and 
 - /srv has 1 % left
 ```
 
-Open <http://localhost:8081> and look at **Audit log**. Each message is there with the rule that took it and every
-attempt to send it.
+Open <http://localhost:8081> and log in with any user name and the `UI_PASSWORD` from `.env`. Under **Audit log**, each
+message is there with the rule that took it and every attempt to send it.
 
 ## Test the rules
 

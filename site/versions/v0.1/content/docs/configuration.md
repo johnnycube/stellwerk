@@ -13,7 +13,8 @@ cannot come from the environment, since `_FILE` has a meaning of its own there.
 2. environment variables that start with `STELLWERK_`
 3. files with one value each, such as a mounted Kubernetes Secret
 
-`stellwerk -print-config` prints the merged result without secrets.
+`stellwerk -print-config` prints the merged result, with
+[secrets hidden](/docs/operate#what--print-config-hides).
 
 ## Files
 
@@ -29,6 +30,22 @@ nothing is special.
 `-config-dir` or `STELLWERK_CONFIG_DIR` names one or several directories, separated by commas. Their `*.yaml` files are
 laid over the file in the order of their names. Maps are merged, a list replaces the whole list: two files with `routes`
 do not add up. No variables are expanded in these files.
+
+YAML anchors, aliases and merge keys work within a file. Two mail targets that share a server:
+
+```yaml
+# stellwerk.yaml
+targets:
+  mail:
+    type: email
+    settings: &smtp { host: smtp.example.org, from: alerts@example.org, username: alerts@example.org, password: "${SMTP_PASSWORD}" }
+  family:
+    type: email
+    settings: { <<: *smtp, subject_prefix: "[home] " }
+```
+
+The shorter `settings: *smtp` takes over everything as it is. Environment variables and secret files cannot change a key
+in it: stellwerk stops with `cannot set "targets.family.settings.…"`. With the merge key `<<` they can.
 
 ## Environment variables
 

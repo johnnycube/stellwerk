@@ -31,8 +31,8 @@ Whoever has the token of a source can send as that source:
 - With the token of `"*"`, under every name that is not listed under `sources`.
 - To a `generic` source, with any labels, since they can come from the query of the address.
 
-So give every sender a source and a token of its own, at least those that can reach a loud destination. Give a token only
-to systems you would also trust with the address of the target behind it.
+So give every sender a source and a token of its own, at least those that can reach a loud destination. A sender whose
+message fails learns the configured name of the target, `delivery failed: push`, and nothing else about it.
 
 Text from a sender is not trusted: raw HTML in a message is escaped. Markdown is not, so a sender can put links into a
 message. A template that prints only the fields you need keeps them out.
@@ -45,9 +45,25 @@ message. A template that prints only the fields you need keeps them out.
 | 8081, web UI | only you. It shows every message with its payload and can mute alerts |
 | 9090, metrics | your Prometheus. No password |
 
-The binary opens the web UI on `127.0.0.1`. Set `ui.password` before you open it further. With the
-[Helm chart](/docs/kubernetes#install-the-chart) it is a port of the pod, so always set the password there, or turn the
-UI off.
+The binary opens the web UI on `127.0.0.1`, and the [Helm chart](/docs/kubernetes#open-the-web-ui) inside the pod only.
+Set `ui.password` before you open it further. stellwerk warns at start when it listens on another address without a
+password, and the chart refuses to expose it.
+
+## What errors say
+
+An error from a target can repeat what it was sent. stellwerk cuts the secrets of the target out of it before the error
+goes into the log, the audit log, the web UI or the self ping: URLs, tokens, passwords, the values of `headers`, and the
+topics and paths of `ntfy` and `webhook` destinations.
+
+It finds a secret as it is configured, in upper and lower case, and URL-encoded, HTML-escaped, as JSON or as Base64. Some
+get through:
+
+- a secret that the target shortens, hashes or encodes in another way
+- a secret of fewer than four characters
+- a short word in the middle of a path, if the target repeats it alone
+
+Request bodies, messages and the configured address of a destination are not changed. If the bodies hold secrets, set
+`audit.payload: false`.
 
 ## What is on disk
 
@@ -61,7 +77,7 @@ Keep the data directory readable for stellwerk alone, and secrets out of the con
 [variables or mounted files](/docs/configuration).
 
 Read the output of `stellwerk -print-config` before you pass it on, see
-[Operate](/docs/operate#check-a-change-first).
+[what it hides](/docs/operate#what--print-config-hides).
 
 ## The process
 

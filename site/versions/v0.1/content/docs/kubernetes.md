@@ -13,17 +13,12 @@ an alerting path that stops together with the cluster cannot report it.
 
 ```yaml
 # my-values.yaml
-image:
-  tag: "{{< version >}}"
-
 config:
   sources:
     alertmanager: { kind: alertmanager }
   targets:
-    matrix: null      # removes the chart's example
     push: { type: ntfy, settings: { url: https://ntfy.sh } }
   destinations:
-    alerts: null      # this one too
     phone: { target: push, address: choose-an-unguessable-topic }
   routes:
     - { name: everything, to: phone }
@@ -32,23 +27,16 @@ config:
 
 secrets:
   sources.alertmanager.token: change-me
-  ui.password: change-me-too
 ```
 
 ```sh
-helm install stellwerk -f my-values.yaml \
-  https://github.com/johnnycube/stellwerk/releases/download/v{{< version >}}/stellwerk-{{< version >}}.tgz
+helm install stellwerk oci://ghcr.io/johnnycube/charts/stellwerk --version {{< version >}} -f my-values.yaml
 ```
 
-**Set `image.tag`.** Without it the chart {{< version >}} asks for the image tag `v{{< version >}}`, which does not
-exist, and the pod stays in `ImagePullBackOff`. The images are tagged without the `v`.
+`config` is empty by default and has to be set. Nothing is in it but your own entries: the chart does not come with a
+source, a target or a rule.
 
-**Take the example out of `config`.** The chart's own values describe a Matrix target, and Helm merges maps: without
-the two `null` lines that target stays in the configuration next to yours, and stellwerk stops with
-`homeserver, user_id and pickle_key are required`. Lists are replaced, so `routes` and `heartbeats` need nothing. If you
-do use Matrix, call your target `matrix` and your destination `alerts`, and set what is missing.
-
-`ui.password` protects the [web UI](/docs/ui). If you do not need it, set `ui.enabled: false` in place of the password.
+Coming from 0.1.3 or an older chart? Read [what changes](#upgrade-from-013) first.
 
 ## Where the configuration goes
 
@@ -62,8 +50,13 @@ secrets:
   targets.matrix.accounts.alerts.password: change-me
 ```
 
-To manage the Secret yourself, with External Secrets, Sealed Secrets or SOPS, set `existingSecret` to its name and use
-the same paths as keys. [Where configuration comes from](/docs/configuration) has the details.
+Every value has to be a text with something in it. The chart refuses an empty one, which would become an empty token, and
+a number without quotes, since Helm rewrites long ones: `12345678` becomes `1.2345678e+07`.
+
+The chart writes `secrets` into a Secret called `<name>-secrets`, where `<name>` is that of the StatefulSet. Helm creates
+and deletes it. To manage the Secret yourself, with External Secrets, Sealed Secrets or SOPS, set `existingSecret` to the
+name of yours, which has to be another one, and use the same paths as keys. The chart then ignores `secrets`.
+[Where configuration comes from](/docs/configuration) has the details.
 
 The chart adds what belongs to Kubernetes: the listeners, `/data/spool.db`, `/data/audit.jsonl`, the pod name as node
 ID, JSON logs and, with more than one replica, the peer list.
@@ -73,9 +66,10 @@ ID, JSON logs and, with more than one replica, the peer list.
 | Value | Default | Effect |
 |---|---|---|
 | `image.repository` | `ghcr.io/johnnycube/stellwerk` | |
-| `image.tag` | the chart's `appVersion` | set it, see above |
+| `image.tag` | the version of the chart | image tags have no `v`: `{{< version >}}` |
+| `image.digest` | empty | pins the image, `sha256:…`, alone or next to `image.tag` |
 | `image.pullPolicy` | `IfNotPresent` | |
-| `config` | an example for Matrix | the configuration without secrets |
+| `config` | `{}` | the configuration without secrets, required |
 | `secrets` | `{}` | secret values by configuration path |
 | `existingSecret` | empty | a Secret to use in place of `secrets` |
 | `watch` | `30s` | how often to look for changes of the ConfigMap and the Secret, and [reload](/docs/operate#reload-the-configuration) |
@@ -85,7 +79,9 @@ ID, JSON logs and, with more than one replica, the peer list.
 | `ha.secret` | empty | shared secret of the nodes, required with more than one replica |
 | `log.level`, `log.format` | `info`, `json` | |
 | `service.type`, `service.port` | `ClusterIP`, `8080` | the Service for webhooks |
-| `ui.enabled` | `true` | the web UI on port 8081 of the pod. Set `ui.password` in `secrets` with it |
+| `ui.enabled` | `true` | the web UI, on the loopback address of the pod |
+| `ui.expose` | `false` | [open the web UI](#open-the-web-ui) to the cluster, on port 8081 of the pod and the Service |
+| `ui.protectedBy` | empty | what protects the exposed web UI when there is no `ui.password` in `secrets` |
 | `metrics.enabled` | `true` | [metrics](/docs/metrics) on port 9090, with `prometheus.io` annotations |
 | `serviceMonitor.enabled`, `serviceMonitor.interval` | `false`, `30s` | a ServiceMonitor for the Prometheus Operator |
 | `resources` | requests 20m CPU and 64Mi, limit 256Mi | |
@@ -96,16 +92,62 @@ The chart has no Ingress. Route your Ingress or Gateway to the Service `stellwer
 
 ## Open the web UI
 
-The UI is not part of the Service. Forward the port of a pod:
+The [web UI](/docs/ui) shows every message, sends them again and mutes alerts. By default it listens inside the pod only,
+and `kubectl` can forward its port:
 
 ```sh
-kubectl port-forward statefulset/stellwerk 8081:8081
+kubectl port-forward stellwerk-0 8081:8081
 ```
 
-It asks for `ui.password`, with any user name.
+To reach it through an Ingress or a Gateway, or from another pod, set `ui.expose`. Port 8081 is then part of the Service
+`stellwerk`, and the chart asks for a password:
+
+```yaml
+ui:
+  expose: true
+secrets:
+  ui.password: change-me
+```
+
+The login takes that password with any user name. The chart sees no password when it is in `existingSecret`, or when a
+proxy does the login. It does not count one in `config` either, which can be an empty `${VAR}`. Say in your own words
+what protects the UI:
+
+```yaml
+ui:
+  expose: true
+  protectedBy: ui.password in existingSecret
+```
+
+Without one of the two the chart stops with `ui.expose opens the web UI to the whole cluster`.
 
 ## Without Helm
 
 [`deploy/kubernetes/stellwerk.yaml`](https://github.com/johnnycube/stellwerk/blob/v{{< version >}}/deploy/kubernetes/stellwerk.yaml)
 has the same objects as plain manifests: ConfigMap, Secret, StatefulSet and two Services. Fill in the Secret before you
-apply it.
+apply it. The web UI listens inside the pod there too.
+
+## Upgrade from 0.1.3
+
+The chart 0.1.3 had an example in `config`, an image tag that does not exist and the web UI open to the cluster. Look at
+what your release uses, then go through the list:
+
+```sh
+helm get values stellwerk --all
+```
+
+- **`config`**: write down everything you use. If your values relied on the example, these parts are gone: the source
+  `alertmanager`, the target `matrix`, the destination `alerts`, the route `everything` and the heartbeat `watchdog`. The
+  heartbeat was part of every release that set no `heartbeats` of its own. Lines such as `matrix: null`, which removed the
+  example, do no harm and can go.
+- **`image.tag`**: a tag that was set only to get rid of the `v` can go.
+- **`secrets`**: the Secret is now called `<name>-secrets`, and Helm deletes the old one, `<name>`. Adjust what refers to
+  it by name, and add keys you put there by hand to `secrets`. Remove empty values and put numbers in quotes.
+  `existingSecret` stays as it is, unless it names a Secret called `<name>-secrets`.
+- **Web UI**: if an Ingress, a Gateway or another pod reaches port 8081, set `ui.expose: true` and a password as
+  [above](#open-the-web-ui). `kubectl port-forward` needs no change.
+
+Do not use `helm upgrade --reuse-values`, which keeps the old defaults and with them the example. Pass your file with
+`-f`, or use `--reset-then-reuse-values`.
+
+The changes of stellwerk itself are under [Operate](/docs/operate#from-013-or-older).

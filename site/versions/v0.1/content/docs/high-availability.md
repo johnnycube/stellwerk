@@ -42,7 +42,8 @@ stellwerk.example.org {
 ```
 
 Keep `/cluster/` away from the outside, and use TLS or a private network between the nodes: the secret travels as a
-token.
+token. The `url` of a peer has to lead to the node itself, since a node does not follow a
+[redirect](/docs/destinations#redirects) to another host name.
 
 On Kubernetes, `ha.replicas: 2` in the [Helm chart](/docs/kubernetes) sets up the peers.
 

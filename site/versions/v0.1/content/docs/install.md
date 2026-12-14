@@ -10,15 +10,15 @@ survive a restart, a directory it can write to. [Kubernetes](/docs/kubernetes) h
 
 ## Container
 
-The image is `ghcr.io/johnnycube/stellwerk`, with tags for the release (`{{< version >}}`) and for its minor version
-(`0.1`). It contains the binary and CA certificates, no shell. The process runs as user 65532.
+The image is `ghcr.io/johnnycube/stellwerk`, with tags for the release (`{{< version >}}`) and for its minor version,
+without the last number. It contains the binary and CA certificates, no shell. The process runs as user 65532.
 
 ```sh
-mkdir -p stellwerk/config stellwerk/data && cd stellwerk
-sudo chown 1000:1000 data       # the user of the container, see below
+mkdir -p stellwerk/config && cd stellwerk
+echo "STELLWERK_UI__PASSWORD=$(openssl rand -hex 16)" > .env
 ```
 
-Put `stellwerk.yaml` into `config`, the values for its variables into `.env`, and this next to them:
+Put `stellwerk.yaml` into `config`, add the values for its variables to `.env`, and put this next to them:
 
 ```yaml
 # compose.yaml
@@ -26,37 +26,50 @@ services:
   stellwerk:
     image: ghcr.io/johnnycube/stellwerk:{{< version >}}
     restart: unless-stopped
-    user: "1000:1000"            # owner of ./data, see below
     command: ["-config", "/etc/stellwerk/stellwerk.yaml"]
     env_file: .env               # the values for ${VAR} in stellwerk.yaml
     environment:
       STELLWERK_NODE_ID: a       # a fixed name, or the container ID is used
       STELLWERK_UI__LISTEN: ":8081"
+      STELLWERK_UI__PASSWORD: ${STELLWERK_UI__PASSWORD:?set it in .env}
     volumes:
       - ./config:/etc/stellwerk:ro
-      - ./data:/data
+      - data:/data               # spool, audit file, Matrix keys: back this up
     ports:
       - "127.0.0.1:8080:8080"    # webhooks, behind your TLS proxy
       - "127.0.0.1:8081:8081"    # web UI, reach it with ssh -L
+
+volumes:
+  data:
 ```
 
-**The data directory has to belong to the user of the container.** `/data` in the image belongs to root, so a new named
-volume does as well, and stellwerk stops with
-[`unable to open database file`](/docs/troubleshooting#unable-to-open-database-file). Use a directory with the right
-owner, as above, or change the owner of a volume once:
+The web UI listens on all addresses of the container here, so Compose refuses to start without a password for it.
 
-```sh
-docker run --rm -v stellwerk-data:/data docker.io/library/alpine chown 65532:65532 /data
-```
+**The data directory has to belong to the user of the container.** A new named volume does: it takes over user 65532 from
+the image. Two cases need a step of yours, or stellwerk stops with
+[`unable to open database file`](/docs/troubleshooting#unable-to-open-database-file):
 
-On a host with SELinux, such as Fedora, add `:Z` to both volumes. Rootless Podman needs `userns_mode: keep-id`, or
-`--userns=keep-id` on the command line, so that the container sees the owner of your files.
+- A directory of the host, such as `./data:/data`. Give it to the container with `sudo chown 65532:65532 data`, or set
+  `user: "1000:1000"` in `compose.yaml` to the owner the directory has.
+- A volume that holds files of root, from a container that ran as root. Change the owner once, with the name that
+  `docker volume ls` shows:
+
+  ```sh
+  docker run --rm -v stellwerk_data:/data docker.io/library/alpine chown -R 65532:65532 /data
+  ```
+
+On a host with SELinux, such as Fedora, add `:Z` to `./config:/etc/stellwerk:ro`, as `:ro,Z`. Rootless Podman with
+directories of your own needs `userns_mode: keep-id`, or `--userns=keep-id` on the command line, so that the container
+sees the owner of your files.
 
 The directory `config` is mounted, and not the file in it, so that a
 [reload](/docs/operate#in-a-container) finds the file your editor has saved.
 
 Set `STELLWERK_NODE_ID` in a container. The default is the host name, which is new with every container, and the node ID
 is part of the name of Matrix databases.
+
+The repository has a [Compose file](https://github.com/johnnycube/stellwerk/blob/v{{< version >}}/deploy/docker-compose.yaml)
+that starts from a clone, with an ntfy topic as its only destination. Its first lines say how.
 
 ## Binary
 

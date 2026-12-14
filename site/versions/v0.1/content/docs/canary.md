@@ -66,7 +66,7 @@ it calls `fail_url` with the reason as the body. The default is `url` with `/fai
 
 | Key | Default | |
 |---|---|---|
-| `url` | | has to start with `http://` or `https://`; empty turns it off |
+| `url` | | has to start with `http://` or `https://`; empty turns it off. It works like a password, so the log never shows it |
 | `fail_url` | `url` + `/fail` | |
 | `every` | `1m` | |
 
