@@ -7,7 +7,6 @@
     "customManagers:githubActionsVersions"
   ],
   "automerge": true,
-  "platformAutomerge": false,
   "pre-commit": { "enabled": true },
   "ignorePaths": ["site/**"],
   "minimumReleaseAge": "3 days",
