@@ -234,6 +234,8 @@ func TestUnknownVariablesAndServiceLinks(t *testing.T) {
 		"STELLWERK_PORT_8080_TCP_ADDR=10.0.0.1",
 		"STELLWERK_DELIVERY_MODE=async",                  // single underscore: warn with a hint
 		"STELLWERK_CONFIG=/x", "STELLWERK_CONFIG_DIR=/y", // reserved: silent
+		"STELLWERK_WATCH=30s", // options outside the config: silent
+		"STELLWERK_URL=http://x", "STELLWERK_SOURCE=s", "STELLWERK_TOKEN=t", "STELLWERK_INIT_PASSWORD=p",
 		"OTHER=1",
 	}})
 	if err != nil {

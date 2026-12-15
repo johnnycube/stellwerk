@@ -52,7 +52,7 @@ func main() {
 	flag.BoolVar(&f.printConfig, "print-config", false, "print the merged config with secrets redacted, then exit")
 	flag.StringVar(&f.crossSign, "bootstrap-cross-signing", "", "create a cross-signing identity for a Matrix account (target/account), print the recovery key and exit")
 	flag.BoolVar(&f.debug, "debug", false, "debug logging, overrides log.level")
-	flag.DurationVar(&f.watch, "watch", envDuration("STELLWERK_WATCH"), "check the config files every interval and reload on change, e.g. 30s (default $STELLWERK_WATCH, off)")
+	flag.DurationVar(&f.watch, "watch", envDuration(config.EnvWatch), "check the config files every interval and reload on change, e.g. 30s (default $STELLWERK_WATCH, off)")
 	showVersion := flag.Bool("version", false, "print version and exit")
 	showSchema := flag.Bool("schema", false, "print the JSON Schema of the config file and exit")
 	flag.Parse()

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- No more `ignored STELLWERK_WATCH: not a config key` at start. The variable worked all along, only the warning was wrong. The same goes for `STELLWERK_URL`, `STELLWERK_SOURCE`, `STELLWERK_TOKEN` and `STELLWERK_INIT_PASSWORD`, the variables of `stellwerk send` and `stellwerk init`.
+
 ## [0.1.4] - 2026-12-14
 
 ### Security
