@@ -22,9 +22,19 @@ const EnvPrefix = "STELLWERK_"
 // Reserved variables that select where config comes from. They are not
 // config keys themselves.
 const (
-	EnvFile = EnvPrefix + "CONFIG"     // path of the YAML file
-	EnvDirs = EnvPrefix + "CONFIG_DIR" // comma-separated config directories
+	EnvFile  = EnvPrefix + "CONFIG"     // path of the YAML file
+	EnvDirs  = EnvPrefix + "CONFIG_DIR" // comma-separated config directories
+	EnvWatch = EnvPrefix + "WATCH"      // reload interval, the default of -watch
 )
+
+// optionEnv are variables stellwerk reads outside the config: the default of
+// -watch and the defaults of the send and init commands. They are not config
+// keys, and the server does not warn about them.
+var optionEnv = map[string]bool{
+	EnvFile: true, EnvDirs: true, EnvWatch: true,
+	EnvPrefix + "URL": true, EnvPrefix + "SOURCE": true, EnvPrefix + "TOKEN": true,
+	EnvPrefix + "INIT_PASSWORD": true,
+}
 
 // LoadOptions says where configuration comes from. Three layers, later wins:
 //
@@ -244,7 +254,7 @@ func applyEnv(root *yaml.Node, environ []string) ([]string, error) {
 	// and STELLWERK_X before STELLWERK_X_FILE, so the file-based value wins.
 	sort.Strings(keys)
 	for _, k := range keys {
-		if !strings.HasPrefix(k, EnvPrefix) || k == EnvFile || k == EnvDirs {
+		if !strings.HasPrefix(k, EnvPrefix) || optionEnv[k] {
 			continue
 		}
 		name, value, err := envEntry(k, env[k])
