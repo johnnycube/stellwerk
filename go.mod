@@ -3,7 +3,7 @@ module github.com/johnnycube/stellwerk
 go 1.27.5
 
 require (
-	cel.dev/cel-go v0.33.4
+	cel.dev/cel-go v0.33.5
 	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/rs/zerolog v1.35.1
 	go.yaml.in/yaml/v4 v4.0.0
